@@ -203,6 +203,15 @@
   }
 }
 
+/* One column: the "+" menu (two rows, 94 px) and the pins heading (32 px, plus an 8 px margin) are added after the first frame; their space is
+   reserved, so charts and laps do not move (B-29). A page with pins grows by its rows: nothing to reserve for those. */
+@media (max-width: 1023.98px) and (orientation: portrait), (max-width: 1023.98px) and (min-height: 501px) {
+  .layout > .pins-slot:not([data-url]) {
+    display: flow-root; /* margins inside do not collapse out: the same height in every engine */
+    min-height: 134px;
+  }
+}
+
 /* The generic page's content (E-4) and server errors. */
 .generic {
   max-width: 960px;
