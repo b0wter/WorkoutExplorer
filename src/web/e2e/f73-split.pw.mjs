@@ -73,6 +73,17 @@ test.describe('F-73 wide screen', () => {
   });
 });
 
+test.describe('F-73 one column', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  desktopOnly(test, 'viewport emulation only on desktop projects');
+
+  test('edit page: header, map, charts and laps stay where the first frame put them (B-29)', async ({ page }) => {
+    await open(page, workout('run-30min').edit);
+    await page.waitForTimeout(1500);
+    await expectNoJump(page);
+  });
+});
+
 test.describe('F-73 phone landscape', () => {
   test.use({ viewport: { width: 844, height: 390 } });
   desktopOnly(test, 'viewport emulation only on desktop projects');
