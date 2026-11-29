@@ -68,7 +68,7 @@ Decided in `architect/ADR-001-repository-layout-and-build-entry-point.md`.
 
 ## Make targets
 
-Run from the repo root. CI runs `make -k ci` and nothing else, only on `v*` tags and manual runs (not on branch pushes).
+Run from the repo root. CI runs `make -k ci` and nothing else, on `v*` tags, pull requests to main and manual runs (not on branch pushes); only tag runs build release assets.
 
 | Target | Does |
 | --- | --- |

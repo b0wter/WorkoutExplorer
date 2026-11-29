@@ -37,3 +37,8 @@ updates:
       # Caddy minors are pinned on purpose (F-59); caddy-check.yml reports new ones.
       - dependency-name: caddy
         update-types: ['version-update:semver-minor', 'version-update:semver-major']
+      # The Go and Node images follow go.mod and src/web/.nvmrc: patches only for Go, no new majors for Node.
+      - dependency-name: golang
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: node
+        update-types: ['version-update:semver-major']

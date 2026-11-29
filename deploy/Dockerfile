@@ -11,7 +11,7 @@ COPY Makefile ./
 COPY src/web src/web
 RUN make build-web
 
-FROM golang:1.26.9-bookworm@sha256:d9c68c2c51161e12fd77e4c6320687c9cd86e1af1e3ad6e6cd63ff970641453c AS go
+FROM golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52 AS go
 ARG VERSION=unknown
 WORKDIR /src
 COPY Makefile ./
