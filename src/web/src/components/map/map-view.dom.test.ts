@@ -11,7 +11,8 @@ import { createSelectionStore } from '../../lib/selection';
 import type { WorkoutData } from '../../lib/datafile';
 import { buildRoute, mercatorX } from '../../lib/route';
 import { positioned } from '../../lib/route/testing/fixtures';
-import { COLOUR_SOURCE, DIVERGING, HIDDEN_SOURCE, MARKS_SOURCE, MAX_MAP_PIXEL_RATIO, OPENFREEMAP_DARK_STYLE_URL, OPENFREEMAP_STYLE_URL, NO_VALUE, RANGE_SOURCE, ROUTE_SOURCE, SATELLITE, mergeStyle } from './map-style';
+import { COLOUR_SOURCE, DIVERGING, HIDDEN_SOURCE, MARKS_SOURCE, MAX_MAP_PIXEL_RATIO, OPENFREEMAP_DARK_STYLE_URL,
+  OPENFREEMAP_NIGHT_STYLE_URL, OPENFREEMAP_STYLE_URL, NO_VALUE, RANGE_SOURCE, ROUTE_SOURCE, SATELLITE, mergeStyle } from './map-style';
 import { RANGE_SETTLE_MS, mountRouteMap, type RouteMapHandle } from './map-view';
 import { createUnitsStore } from '../../lib/units';
 import { createViewerPrefs, type MapLayerPrefs } from '../../lib/prefs';
@@ -1668,6 +1669,26 @@ describe('satellite (F-61 SL-2, SL-4, SL-6)', () => {
     await settle();
     expect(map.styles).toHaveLength(1);
     expect(Object.keys((map.styles[0][0] as Style).sources)).toContain(SATELLITE);
+  });
+
+  it('night: a click fetches fiord once, shows it tinted and stores it; a second click returns to the remote style; Satellite and night exclude each other', async () => {
+    const r = await ready();
+    const night = r.s.container.querySelector<HTMLButtonElement>('button.wx-night')!;
+    expect([night.title, night.getAttribute('aria-pressed')]).toEqual(['Night map', 'false']);
+    r.s.fetchMock.mockClear();
+    r.s.styleResponse.json = { version: 8, sources: {}, layers: [{ id: 'landcover_wood', type: 'fill', paint: {} }] };
+    night.click();
+    await settle();
+    r.s.quiet[r.s.quiet.length - 1].resolve();
+    await settle();
+    expect(r.s.fetchMock.mock.calls.map((c) => c[0])).toEqual([OPENFREEMAP_NIGHT_STYLE_URL]);
+    expect(night.getAttribute('aria-pressed')).toBe('true');
+    expect([...store]).toEqual([['wx.map', 'night']]);
+    expect(r.last().layers[0]).toMatchObject({ id: 'landcover_wood', paint: { 'fill-color': '#2f5a4e' } });
+    r.button.click(); // Satellite replaces night
+    await settle();
+    expect(night.getAttribute('aria-pressed')).toBe('false');
+    expect(r.button.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('a scheme change on Satellite recomposes from the new scheme\'s style', async () => {

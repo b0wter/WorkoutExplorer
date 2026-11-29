@@ -52,6 +52,25 @@ test.describe('map layers and location (B-14)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('night map: fiord is fetched only after the toggle, and the choice survives a reload', async ({ page }) => {
+    const fiord = [];
+    page.on('request', (r) => { if (/styles\/fiord/.test(r.url())) fiord.push(r.url()); });
+    const errors = await openMap(page, true);
+    await page.waitForTimeout(1500);
+    expect(fiord).toEqual([]);
+    const night = page.locator('button.wx-night');
+    await expect(night).toHaveAttribute('aria-pressed', 'false');
+    await night.click();
+    await expect(night).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => fiord.length, { timeout: 20000 }).toBe(1);
+    expect(await page.evaluate(() => localStorage.getItem('wx.map'))).toBe('night');
+    await page.reload();
+    await expect(page.locator('.wx-map canvas.maplibregl-canvas')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('button.wx-night')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => fiord.length, { timeout: 20000 }).toBe(2);
+    expect(errors).toEqual([]);
+  });
+
   test('F-62: no location is asked before the button is pressed', async ({ page, context }) => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 52.52, longitude: 13.405, accuracy: 20 });

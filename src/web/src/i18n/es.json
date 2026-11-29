@@ -18,6 +18,7 @@
   "mlCmdScroll": "Usa ⌘ + desplazamiento para hacer zoom en el mapa",
   "mlTwoFingers": "Usa dos dedos para mover el mapa",
   "satellite": "Imagen de satélite",
+  "night": "Mapa nocturno",
   "myLocation": "Mostrar mi ubicación",
   "followLocation": "Seguir mi ubicación",
   "locDenied": "No se permite el acceso a la ubicación.",

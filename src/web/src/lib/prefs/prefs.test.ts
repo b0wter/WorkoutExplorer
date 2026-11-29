@@ -117,6 +117,8 @@ describe('createViewerPrefs', () => {
     p.setMapLayer('satellite');
     expect([...s.map]).toEqual([['wx.map', 'satellite']]);
     expect(p.mapLayer()).toBe('satellite');
+    p.setMapLayer('night');
+    expect(p.mapLayer()).toBe('night');
     p.setMapLayer('map');
     expect([...s.map]).toEqual([['wx.map', 'map']]);
     for (const v of ['Satellite', 'satellite ', 'hybrid', '']) {

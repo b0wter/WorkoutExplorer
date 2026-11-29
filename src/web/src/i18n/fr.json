@@ -18,6 +18,7 @@
   "mlCmdScroll": "Utilisez ⌘ + défilement pour zoomer sur la carte",
   "mlTwoFingers": "Utilisez deux doigts pour déplacer la carte",
   "satellite": "Image satellite",
+  "night": "Carte de nuit",
   "myLocation": "Afficher ma position",
   "followLocation": "Suivre ma position",
   "locDenied": "L'accès à la position n'est pas autorisé.",
