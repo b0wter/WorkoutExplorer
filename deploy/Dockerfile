@@ -5,13 +5,13 @@
 # filtered by Dockerfile.dockerignore. Platform: linux/amd64 only. Builder
 # versions equal go.mod's toolchain and src/web/.nvmrc; `make docker-check` enforces both.
 
-FROM node:24-bookworm@sha256:e7add2a490bb17d97b485b8641bd88455fff7839ade0f5eba493c3508124d413 AS web
+FROM node:26-bookworm@sha256:893ea48106e988a5f91e69629d6472600daa9d0494adf7db87eb0b886ce82255 AS web
 WORKDIR /src
 COPY Makefile ./
 COPY src/web src/web
 RUN make build-web
 
-FROM golang:1.26.9-bookworm@sha256:d9c68c2c51161e12fd77e4c6320687c9cd86e1af1e3ad6e6cd63ff970641453c AS go
+FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS go
 ARG VERSION=unknown
 WORKDIR /src
 COPY Makefile ./
@@ -25,7 +25,7 @@ RUN make attributions precompress-assets && chmod -R a+rX build && chmod 755 bui
 
 # gcr.io/distroless/static-debian13:nonroot (multi-arch index digest); a bump is a reviewed change
 # and must keep tools/attributions/sources.json's package list (`make docker-check`).
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 ARG VERSION=unknown
 ARG REVISION=unknown
 ARG SOURCE=https://github.com/b0wter/WorkoutExplorer
