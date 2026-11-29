@@ -75,6 +75,8 @@ import {
   mapColours,
   mapPixelRatio,
   mergeStyle,
+  OPENFREEMAP_NIGHT_STYLE_URL,
+  tintNight,
   rangeData,
   recolour,
   satelliteStyle,
@@ -86,6 +88,8 @@ import {
 const LOC_SVG =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 100 8 4 4 0 000-8zm8.94 3A9 9 0 0013 3.06V1h-2v2.06A9 9 0 003.06 11H1v2h2.06A9 9 0 0011 20.94V23h2v-2.06A9 9 0 0020.94 13H23v-2zM12 19a7 7 0 110-14 7 7 0 010 14z"/></svg>';
 const FOLLOW_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>';
+const NIGHT_SVG =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12.3 3a9 9 0 109 11.7A7 7 0 0112.3 3z"/></svg>';
 const SAT_SVG =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27z"/></svg>';
 
@@ -409,19 +413,50 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
     satButton.type = 'button';
     satButton.className = 'wx-sat';
     satButton.innerHTML = SAT_SVG;
+    const nightButton = document.createElement('button');
+    nightButton.type = 'button';
+    nightButton.className = 'wx-night';
+    nightButton.innerHTML = NIGHT_SVG;
     const satLabel = (): void => {
       satButton.title = t('satellite');
       satButton.setAttribute('aria-label', t('satellite'));
+      nightButton.title = t('night');
+      nightButton.setAttribute('aria-label', t('night'));
     };
     satLabel();
-    satButton.setAttribute('aria-pressed', String(layer === 'satellite'));
-    satButton.addEventListener('click', () => {
-      layer = layer === 'satellite' ? 'map' : 'satellite';
-      prefs?.setMapLayer(layer);
+    // The night style (fiord, tinted) is fetched only when it is chosen; null until then or if it fails.
+    let night: StyleSpecification | null = null;
+    const pressed = (): void => {
       satButton.setAttribute('aria-pressed', String(layer === 'satellite'));
-      void applyRemote();
-    });
-    satGroup.appendChild(satButton);
+      nightButton.setAttribute('aria-pressed', String(layer === 'night'));
+    };
+    const loadNight = (): void => {
+      void fetchStyle(OPENFREEMAP_NIGHT_STYLE_URL).then((style) => {
+        if (destroyed) return;
+        if (style === null) {
+          // Fall back to Map, like a failed scheme style: the current style stays.
+          if (layer === 'night') {
+            layer = 'map';
+            pressed();
+          }
+          return;
+        }
+        night = tintNight(style);
+        void applyRemote();
+      });
+    };
+    if (layer === 'night') loadNight();
+    pressed();
+    const choose = (target: 'satellite' | 'night'): void => {
+      layer = layer === target ? 'map' : target;
+      prefs?.setMapLayer(layer);
+      pressed();
+      if (layer === 'night' && night === null) loadNight();
+      else void applyRemote();
+    };
+    satButton.addEventListener('click', () => choose('satellite'));
+    nightButton.addEventListener('click', () => choose('night'));
+    satGroup.append(satButton, nightButton);
     map.addControl({ onAdd: () => satGroup, onRemove: () => satGroup.remove() }, 'top-right');
     // ---- my location (F-62 LC-1, LC-2): the buttons here, everything else in the lazy ./location ----
     let locLabel = swallow;
@@ -774,14 +809,16 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
     let appliedStyle: StyleSpecification | null = null;
     let appliedLayer = layer;
     // The effective style is a function of the remote style (scheme) and the layer (F-61 SL-4).
-    const applied = (): boolean => remote === appliedStyle && layer === appliedLayer;
+    const base = (): StyleSpecification | null => (layer === 'night' ? night : remote);
+    const applied = (): boolean => base() === appliedStyle && layer === appliedLayer;
     const applyRemote = async (): Promise<void> => {
-      if (applying || destroyed || !loaded || remote === null || applied()) return;
+      if (applying || destroyed || !loaded || base() === null || applied()) return;
       applying = true;
       await whenQuiet();
       applying = false;
-      if (destroyed || remote === null || applied()) return;
-      appliedStyle = remote;
+      const style = base();
+      if (destroyed || style === null || applied()) return;
+      appliedStyle = style;
       appliedLayer = layer;
       try {
         const styleStart = performance.now();
@@ -789,7 +826,7 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
         // anyway and falls back to a full rebuild; this skips serialising and diffing both.
         // The merge carries wx-range as serialized; 'style.load' then applies the latest range.
         // Satellite drops every other OpenFreeMap layer and source, so Map again removes Esri's (SL-3, SL-4).
-        map.setStyle(layer === 'satellite' ? satelliteStyle(remote) : remote, { diff: false, transformStyle: mergeStyle });
+        map.setStyle(layer === 'satellite' ? satelliteStyle(style) : style, { diff: false, transformStyle: mergeStyle });
         performance.measure('wx-map:set-style', { start: styleStart });
         // The first idle after the remote style: tiles, glyphs and sprite drawn (User Timing, v1.4).
         map.once('idle', () => performance.mark('wx-map:idle'));

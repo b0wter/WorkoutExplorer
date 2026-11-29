@@ -39,6 +39,8 @@ import {
   SATELLITE,
   SATELLITE_MAX_ZOOM,
   satelliteStyle,
+  OPENFREEMAP_NIGHT_STYLE_URL,
+  tintNight,
 } from './map-style';
 
 const markers: RouteMarker[] = [
@@ -482,5 +484,17 @@ describe('satelliteStyle (F-61 SL-3, SL-7, SL-8)', () => {
     expect(ids.indexOf('label_city')).toBeLessThan(ids.indexOf('wx-route-bridge'));
     // Back to Map: the remote style carries no Esri source (SL-4).
     expect(JSON.stringify(mergeStyle(merged, remote()))).not.toContain(ESRI_ORIGIN);
+  });
+});
+
+describe('tintNight (night basemap)', () => {
+  it('is fiord on the one tile host; recolours woods and paths by layer id, leaves other layers and the input alone', () => {
+    expect(OPENFREEMAP_NIGHT_STYLE_URL).toBe(TILE_HOST + '/styles/fiord');
+    const wood = { id: 'landcover_wood', type: 'fill', paint: { 'fill-color': 'x', 'fill-opacity': 0.5 } };
+    const road = { id: 'highway_minor', type: 'line', paint: { 'line-color': 'y' } };
+    const out = tintNight({ version: 8, sources: {}, layers: [wood, road] } as never);
+    expect(out.layers[0]).toMatchObject({ paint: { 'fill-color': '#2f5a4e', 'fill-opacity': 0.5 } });
+    expect(out.layers[1]).toBe(road);
+    expect(wood.paint['fill-color']).toBe('x');
   });
 });
