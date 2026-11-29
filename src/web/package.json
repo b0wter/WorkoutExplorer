@@ -15,18 +15,18 @@
     "size": "node scripts/check-bundle-size.mjs && node scripts/check-upload-entry.mjs"
   },
   "dependencies": {
-    "maplibre-gl": "^6.14.0",
-    "svelte": "^5.57.2",
+    "maplibre-gl": "^6.19.0",
+    "svelte": "^5.58.0",
     "uplot": "^1.6.32"
   },
   "devDependencies": {
-    "@maplibre/maplibre-gl-style-spec": "26.4.4",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tsconfig/svelte": "^5.0.8",
+    "@maplibre/maplibre-gl-style-spec": "26.11.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@tsconfig/svelte": "^5.0.9",
     "jsdom": "^30.1.2",
-    "svelte-check": "^4.7.6",
+    "svelte-check": "^4.7.8",
     "typescript": "~6.0.3",
-    "vite": "^8.3.4",
-    "vitest": "^5.0.3"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }
