@@ -22,6 +22,7 @@ import {
   RANGE_SOURCE,
   ROUTE_SOURCE,
   TILE_HOST,
+  WX_PREFIX,
   WX_LAYER_IDS,
   baseStyle,
   classColourExpression,
@@ -484,6 +485,16 @@ describe('satelliteStyle (F-61 SL-3, SL-7, SL-8)', () => {
     expect(ids.indexOf('label_city')).toBeLessThan(ids.indexOf('wx-route-bridge'));
     // Back to Map: the remote style carries no Esri source (SL-4).
     expect(JSON.stringify(mergeStyle(merged, remote()))).not.toContain(ESRI_ORIGIN);
+  });
+});
+
+describe('night-colour style (bundled)', () => {
+  it('is a full style on the one tile host, with the liberty layer ids mergeStyle expects', async () => {
+    const style = (await import('./night-colour.json')).default as unknown as StyleSpecification;
+    expect(isStyle(style)).toBe(true);
+    expect(JSON.stringify(style).match(/https?:\/\/[^/"]+/g)!.every((u) => u === TILE_HOST)).toBe(true);
+    expect(style.layers.some((l) => l.id.startsWith(WX_PREFIX))).toBe(false);
+    expect(mergeStyle(undefined, style).layers).toHaveLength(style.layers.length);
   });
 });
 

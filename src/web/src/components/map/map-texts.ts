@@ -23,6 +23,8 @@ export const en = {
   satellite: 'Satellite imagery',
   /** Night map toggle (fiord style, tinted); pressed = shown. */
   night: 'Night map',
+  /** The night toggle's second state: the dark colour style. */
+  nightColour: 'Colour night map',
   /** F-62 LC-2, LC-8: the location toggle, the follow button and the two messages. */
   myLocation: 'Show my location',
   followLocation: 'Follow my location',

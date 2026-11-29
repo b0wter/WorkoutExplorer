@@ -1685,6 +1685,21 @@ describe('satellite (F-61 SL-2, SL-4, SL-6)', () => {
     expect(night.getAttribute('aria-pressed')).toBe('true');
     expect([...store]).toEqual([['wx.map', 'night']]);
     expect(r.last().layers[0]).toMatchObject({ id: 'landcover_wood', paint: { 'fill-color': '#2f5a4e' } });
+    const quiet = r.s.quiet.length;
+    night.click(); // second click: Colour night, from the bundled chunk, no fetch
+    await vi.waitFor(() => expect(r.s.quiet.length).toBeGreaterThan(quiet));
+    r.s.quiet[r.s.quiet.length - 1].resolve();
+    await settle();
+    expect([night.title, night.getAttribute('aria-pressed'), night.dataset.mode]).toEqual(['Colour night map', 'true', 'colour']);
+    expect([...store]).toEqual([['wx.map', 'colour']]);
+    expect(r.s.fetchMock.mock.calls).toHaveLength(1);
+    expect(r.last().layers.length).toBeGreaterThan(100); // the bundled style, merged
+    night.click(); // third click: back to Map
+    await settle();
+    expect([night.title, night.getAttribute('aria-pressed')]).toEqual(['Night map', 'false']);
+    expect([...store]).toEqual([['wx.map', 'map']]);
+    night.click();
+    await settle();
     r.button.click(); // Satellite replaces night
     await settle();
     expect(night.getAttribute('aria-pressed')).toBe('false');

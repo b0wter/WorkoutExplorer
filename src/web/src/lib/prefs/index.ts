@@ -45,7 +45,7 @@ export interface ViewerPrefs {
   setMapLayer(layer: MapLayer): void;
 }
 
-export type MapLayer = 'map' | 'satellite' | 'night';
+export type MapLayer = 'map' | 'satellite' | 'night' | 'colour';
 export type MapLayerPrefs = Pick<ViewerPrefs, 'mapLayer' | 'setMapLayer'>;
 
 export const PREF_KEYS = {
@@ -116,7 +116,7 @@ export function createViewerPrefs(storage: () => KeyValueStore | null | undefine
     setHintDone: () => write(PREF_KEYS.hint, '1'),
     setCharts: (tall) => write(PREF_KEYS.charts, tall ? 'tall' : null),
     setLang: (lang) => write(PREF_KEYS.lang, lang),
-    mapLayer: () => oneOf(PREF_KEYS.map, ['map', 'satellite', 'night'] as const) ?? 'map',
+    mapLayer: () => oneOf(PREF_KEYS.map, ['map', 'satellite', 'night', 'colour'] as const) ?? 'map',
     setMapLayer: (layer) => write(PREF_KEYS.map, layer),
   };
 }

@@ -420,38 +420,47 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
     const satLabel = (): void => {
       satButton.title = t('satellite');
       satButton.setAttribute('aria-label', t('satellite'));
-      nightButton.title = t('night');
-      nightButton.setAttribute('aria-label', t('night'));
+      const nightText = t(layer === 'colour' ? 'nightColour' : 'night');
+      nightButton.title = nightText;
+      nightButton.setAttribute('aria-label', nightText);
     };
     satLabel();
-    // The night style (fiord, tinted) is fetched only when it is chosen; null until then or if it fails.
-    let night: StyleSpecification | null = null;
+    // The night styles are loaded only when chosen; null until then or if the load fails. "night" is fiord,
+    // tinted (fetched); "colour" is the bundled dark colour style (a lazy chunk, not in any entry).
+    const nightStyles: { night: StyleSpecification | null; colour: StyleSpecification | null } = { night: null, colour: null };
     const pressed = (): void => {
       satButton.setAttribute('aria-pressed', String(layer === 'satellite'));
-      nightButton.setAttribute('aria-pressed', String(layer === 'night'));
+      nightButton.setAttribute('aria-pressed', String(layer === 'night' || layer === 'colour'));
+      nightButton.dataset.mode = layer === 'colour' ? 'colour' : 'night';
+      satLabel();
     };
-    const loadNight = (): void => {
-      void fetchStyle(OPENFREEMAP_NIGHT_STYLE_URL).then((style) => {
+    const loadNight = (kind: 'night' | 'colour'): void => {
+      const style =
+        kind === 'night'
+          ? fetchStyle(OPENFREEMAP_NIGHT_STYLE_URL).then((s) => (s === null ? null : tintNight(s)))
+          : import('./night-colour.json').then((m) => (isStyle(m.default) ? (m.default as unknown as StyleSpecification) : null), () => null);
+      void style.then((s) => {
         if (destroyed) return;
-        if (style === null) {
+        if (s === null) {
           // Fall back to Map, like a failed scheme style: the current style stays.
-          if (layer === 'night') {
+          if (layer === kind) {
             layer = 'map';
             pressed();
           }
           return;
         }
-        night = tintNight(style);
+        nightStyles[kind] = s;
         void applyRemote();
       });
     };
-    if (layer === 'night') loadNight();
+    if (layer === 'night' || layer === 'colour') loadNight(layer);
     pressed();
     const choose = (target: 'satellite' | 'night'): void => {
-      layer = layer === target ? 'map' : target;
+      // The moon cycles Map -> Night -> Colour night -> Map; Satellite replaces either.
+      layer = target === 'satellite' ? (layer === 'satellite' ? 'map' : 'satellite') : layer === 'night' ? 'colour' : layer === 'colour' ? 'map' : 'night';
       prefs?.setMapLayer(layer);
       pressed();
-      if (layer === 'night' && night === null) loadNight();
+      if ((layer === 'night' || layer === 'colour') && nightStyles[layer] === null) loadNight(layer);
       else void applyRemote();
     };
     satButton.addEventListener('click', () => choose('satellite'));
@@ -809,7 +818,7 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
     let appliedStyle: StyleSpecification | null = null;
     let appliedLayer = layer;
     // The effective style is a function of the remote style (scheme) and the layer (F-61 SL-4).
-    const base = (): StyleSpecification | null => (layer === 'night' ? night : remote);
+    const base = (): StyleSpecification | null => (layer === 'night' || layer === 'colour' ? nightStyles[layer] : remote);
     const applied = (): boolean => base() === appliedStyle && layer === appliedLayer;
     const applyRemote = async (): Promise<void> => {
       if (applying || destroyed || !loaded || base() === null || applied()) return;
