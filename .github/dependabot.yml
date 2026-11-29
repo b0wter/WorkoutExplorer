@@ -1,0 +1,39 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /src/server
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      gomod:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /src/web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      npm:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ['*']
+  # Dockerfile and compose.yaml both live in deploy/.
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1
+    groups:
+      docker:
+        patterns: ['*']
+    ignore:
+      # Caddy minors are pinned on purpose (F-59); caddy-check.yml reports new ones.
+      - dependency-name: caddy
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
