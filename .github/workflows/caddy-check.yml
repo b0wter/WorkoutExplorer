@@ -1,0 +1,31 @@
+name: caddy-check
+# Weekly: open an issue when Caddy has a newer minor or major than the pin in deploy/compose.yaml (F-59).
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          pinned=$(sed -n 's/^ *image: *docker\.io\/library\/caddy:\([0-9]*\.[0-9]*\) *$/\1/p' deploy/compose.yaml)
+          [ -n "$pinned" ] || { echo "no caddy pin in deploy/compose.yaml"; exit 1; }
+          latest=$(gh api repos/caddyserver/caddy/releases/latest -q .tag_name | sed 's/^v//')
+          minor=$(echo "$latest" | cut -d. -f1,2)
+          if [ "$(printf '%s\n%s\n' "$pinned" "$minor" | sort -V | tail -1)" = "$pinned" ]; then
+            echo "pinned $pinned is current (latest $latest)"; exit 0
+          fi
+          title="Caddy $minor is available (pinned: $pinned)"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json title -q "[.[]|select(.title==\"$title\")]|length")
+          if [ "$open" != 0 ]; then echo "issue already open"; exit 0; fi
+          kind=minor; [ "${pinned%%.*}" = "${minor%%.*}" ] || kind=major
+          label=$(gh label list --json name -q '.[]|select(.name=="enhancement").name')
+          gh issue create --title "$title" ${label:+--label "$label"} --body "Caddy $latest is the latest release; deploy/compose.yaml pins $pinned. This is a new $kind. See CLAUDE.md, Releases: for a minor, raise the pin and test it; for a major, have the feature 'Upgrade to Caddy N' added."
