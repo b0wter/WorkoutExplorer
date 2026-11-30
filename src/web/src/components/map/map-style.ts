@@ -14,28 +14,6 @@ export const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liber
 /** OpenFreeMap dark, the dark scheme's style (F-14 D-12; same host, sources and fontstack as liberty). */
 export const OPENFREEMAP_DARK_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
 
-/** OpenFreeMap fiord, the optional "night" basemap (either page theme); same host, sources, sprite, glyphs and fontstack as liberty.
- *  tintNight recolours a few of its layers. */
-export const OPENFREEMAP_NIGHT_STYLE_URL = 'https://tiles.openfreemap.org/styles/fiord';
-
-/** Fiord layer id → paint overrides: navy ground, darker built-up and water, teal-green woods and parks, green dashed paths. */
-const NIGHT_TINT: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-  background: { 'background-color': '#2a3350' },
-  water: { 'fill-color': '#1a2238' },
-  landuse_residential: { 'fill-color': '#1f2740', 'fill-opacity': 0.6 },
-  landcover_wood: { 'fill-color': '#2f5a4e' },
-  park: { 'fill-color': '#3b7a6b', 'fill-opacity': 0.55 },
-  highway_path: { 'line-color': '#6fcf7f' },
-};
-
-/** The fiord style with NIGHT_TINT applied by layer id (a layer a later fiord drops is skipped). Pure. */
-export function tintNight(style: StyleSpecification): StyleSpecification {
-  return {
-    ...style,
-    layers: style.layers.map((l) => (NIGHT_TINT[l.id] ? ({ ...l, paint: { ...(l as { paint?: object }).paint, ...NIGHT_TINT[l.id] } } as LayerSpecification) : l)),
-  };
-}
-
 export type Scheme = 'light' | 'dark';
 
 export const styleUrlFor = (scheme: Scheme): string => (scheme === 'dark' ? OPENFREEMAP_DARK_STYLE_URL : OPENFREEMAP_STYLE_URL);

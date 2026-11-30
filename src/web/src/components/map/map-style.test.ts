@@ -40,8 +40,6 @@ import {
   SATELLITE,
   SATELLITE_MAX_ZOOM,
   satelliteStyle,
-  OPENFREEMAP_NIGHT_STYLE_URL,
-  tintNight,
 } from './map-style';
 
 const markers: RouteMarker[] = [
@@ -495,17 +493,5 @@ describe('night-colour style (bundled)', () => {
     expect(JSON.stringify(style).match(/https?:\/\/[^/"]+/g)!.every((u) => u === TILE_HOST)).toBe(true);
     expect(style.layers.some((l) => l.id.startsWith(WX_PREFIX))).toBe(false);
     expect(mergeStyle(undefined, style).layers).toHaveLength(style.layers.length);
-  });
-});
-
-describe('tintNight (night basemap)', () => {
-  it('is fiord on the one tile host; recolours woods and paths by layer id, leaves other layers and the input alone', () => {
-    expect(OPENFREEMAP_NIGHT_STYLE_URL).toBe(TILE_HOST + '/styles/fiord');
-    const wood = { id: 'landcover_wood', type: 'fill', paint: { 'fill-color': 'x', 'fill-opacity': 0.5 } };
-    const road = { id: 'highway_minor', type: 'line', paint: { 'line-color': 'y' } };
-    const out = tintNight({ version: 8, sources: {}, layers: [wood, road] } as never);
-    expect(out.layers[0]).toMatchObject({ paint: { 'fill-color': '#2f5a4e', 'fill-opacity': 0.5 } });
-    expect(out.layers[1]).toBe(road);
-    expect(wood.paint['fill-color']).toBe('x');
   });
 });

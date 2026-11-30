@@ -21,10 +21,8 @@ export const en = {
   mlTwoFingers: 'Use two fingers to move the map',
   /** F-61 SL-6: the satellite toggle's name and title; pressed = Satellite shown. */
   satellite: 'Satellite imagery',
-  /** Night map toggle (fiord style, tinted); pressed = shown. */
+  /** Night map toggle (bundled dark colour style); pressed = shown. */
   night: 'Night map',
-  /** The night toggle's second state: the dark colour style. */
-  nightColour: 'Colour night map',
   /** F-62 LC-2, LC-8: the location toggle, the follow button and the two messages. */
   myLocation: 'Show my location',
   followLocation: 'Follow my location',

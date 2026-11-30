@@ -75,8 +75,6 @@ import {
   mapColours,
   mapPixelRatio,
   mergeStyle,
-  OPENFREEMAP_NIGHT_STYLE_URL,
-  tintNight,
   rangeData,
   recolour,
   satelliteStyle,
@@ -420,47 +418,41 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
     const satLabel = (): void => {
       satButton.title = t('satellite');
       satButton.setAttribute('aria-label', t('satellite'));
-      const nightText = t(layer === 'colour' ? 'nightColour' : 'night');
-      nightButton.title = nightText;
-      nightButton.setAttribute('aria-label', nightText);
+      nightButton.title = t('night');
+      nightButton.setAttribute('aria-label', t('night'));
     };
     satLabel();
-    // The night styles are loaded only when chosen; null until then or if the load fails. "night" is fiord,
-    // tinted (fetched); "colour" is the bundled dark colour style (a lazy chunk, not in any entry).
-    const nightStyles: { night: StyleSpecification | null; colour: StyleSpecification | null } = { night: null, colour: null };
+    // The night style is the bundled dark colour style, a lazy chunk loaded only when chosen; null until then or if it fails.
+    let night: StyleSpecification | null = null;
     const pressed = (): void => {
       satButton.setAttribute('aria-pressed', String(layer === 'satellite'));
-      nightButton.setAttribute('aria-pressed', String(layer === 'night' || layer === 'colour'));
-      nightButton.dataset.mode = layer === 'colour' ? 'colour' : 'night';
-      satLabel();
+      nightButton.setAttribute('aria-pressed', String(layer === 'night'));
     };
-    const loadNight = (kind: 'night' | 'colour'): void => {
-      const style =
-        kind === 'night'
-          ? fetchStyle(OPENFREEMAP_NIGHT_STYLE_URL).then((s) => (s === null ? null : tintNight(s)))
-          : import('./night-colour.json').then((m) => (isStyle(m.default) ? (m.default as unknown as StyleSpecification) : null), () => null);
-      void style.then((s) => {
+    const loadNight = (): void => {
+      void import('./night-colour.json').then(
+        (m) => (isStyle(m.default) ? (m.default as unknown as StyleSpecification) : null),
+        () => null,
+      ).then((style) => {
         if (destroyed) return;
-        if (s === null) {
+        if (style === null) {
           // Fall back to Map, like a failed scheme style: the current style stays.
-          if (layer === kind) {
+          if (layer === 'night') {
             layer = 'map';
             pressed();
           }
           return;
         }
-        nightStyles[kind] = s;
+        night = style;
         void applyRemote();
       });
     };
-    if (layer === 'night' || layer === 'colour') loadNight(layer);
+    if (layer === 'night') loadNight();
     pressed();
     const choose = (target: 'satellite' | 'night'): void => {
-      // The moon cycles Map -> Night -> Colour night -> Map; Satellite replaces either.
-      layer = target === 'satellite' ? (layer === 'satellite' ? 'map' : 'satellite') : layer === 'night' ? 'colour' : layer === 'colour' ? 'map' : 'night';
+      layer = layer === target ? 'map' : target;
       prefs?.setMapLayer(layer);
       pressed();
-      if ((layer === 'night' || layer === 'colour') && nightStyles[layer] === null) loadNight(layer);
+      if (layer === 'night' && night === null) loadNight();
       else void applyRemote();
     };
     satButton.addEventListener('click', () => choose('satellite'));
@@ -818,7 +810,7 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
     let appliedStyle: StyleSpecification | null = null;
     let appliedLayer = layer;
     // The effective style is a function of the remote style (scheme) and the layer (F-61 SL-4).
-    const base = (): StyleSpecification | null => (layer === 'night' || layer === 'colour' ? nightStyles[layer] : remote);
+    const base = (): StyleSpecification | null => (layer === 'night' ? night : remote);
     const applied = (): boolean => base() === appliedStyle && layer === appliedLayer;
     const applyRemote = async (): Promise<void> => {
       if (applying || destroyed || !loaded || base() === null || applied()) return;
