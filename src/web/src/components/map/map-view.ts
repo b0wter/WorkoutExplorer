@@ -75,8 +75,6 @@ import {
   mapColours,
   mapPixelRatio,
   mergeStyle,
-  OPENFREEMAP_NIGHT_STYLE_URL,
-  tintNight,
   rangeData,
   recolour,
   satelliteStyle,
@@ -424,14 +422,17 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
       nightButton.setAttribute('aria-label', t('night'));
     };
     satLabel();
-    // The night style (fiord, tinted) is fetched only when it is chosen; null until then or if it fails.
+    // The night style is the bundled dark colour style, a lazy chunk loaded only when chosen; null until then or if it fails.
     let night: StyleSpecification | null = null;
     const pressed = (): void => {
       satButton.setAttribute('aria-pressed', String(layer === 'satellite'));
       nightButton.setAttribute('aria-pressed', String(layer === 'night'));
     };
     const loadNight = (): void => {
-      void fetchStyle(OPENFREEMAP_NIGHT_STYLE_URL).then((style) => {
+      void import('./night-colour.json').then(
+        (m) => (isStyle(m.default) ? (m.default as unknown as StyleSpecification) : null),
+        () => null,
+      ).then((style) => {
         if (destroyed) return;
         if (style === null) {
           // Fall back to Map, like a failed scheme style: the current style stays.
@@ -441,7 +442,7 @@ export async function mountRouteMap(options: MountOptions): Promise<RouteMapHand
           }
           return;
         }
-        night = tintNight(style);
+        night = style;
         void applyRemote();
       });
     };

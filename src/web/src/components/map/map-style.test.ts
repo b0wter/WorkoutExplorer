@@ -22,6 +22,7 @@ import {
   RANGE_SOURCE,
   ROUTE_SOURCE,
   TILE_HOST,
+  WX_PREFIX,
   WX_LAYER_IDS,
   baseStyle,
   classColourExpression,
@@ -39,8 +40,6 @@ import {
   SATELLITE,
   SATELLITE_MAX_ZOOM,
   satelliteStyle,
-  OPENFREEMAP_NIGHT_STYLE_URL,
-  tintNight,
 } from './map-style';
 
 const markers: RouteMarker[] = [
@@ -487,14 +486,12 @@ describe('satelliteStyle (F-61 SL-3, SL-7, SL-8)', () => {
   });
 });
 
-describe('tintNight (night basemap)', () => {
-  it('is fiord on the one tile host; recolours woods and paths by layer id, leaves other layers and the input alone', () => {
-    expect(OPENFREEMAP_NIGHT_STYLE_URL).toBe(TILE_HOST + '/styles/fiord');
-    const wood = { id: 'landcover_wood', type: 'fill', paint: { 'fill-color': 'x', 'fill-opacity': 0.5 } };
-    const road = { id: 'highway_minor', type: 'line', paint: { 'line-color': 'y' } };
-    const out = tintNight({ version: 8, sources: {}, layers: [wood, road] } as never);
-    expect(out.layers[0]).toMatchObject({ paint: { 'fill-color': '#2f5a4e', 'fill-opacity': 0.5 } });
-    expect(out.layers[1]).toBe(road);
-    expect(wood.paint['fill-color']).toBe('x');
+describe('night-colour style (bundled)', () => {
+  it('is a full style on the one tile host, with the liberty layer ids mergeStyle expects', async () => {
+    const style = (await import('./night-colour.json')).default as unknown as StyleSpecification;
+    expect(isStyle(style)).toBe(true);
+    expect(JSON.stringify(style).match(/https?:\/\/[^/"]+/g)!.every((u) => u === TILE_HOST)).toBe(true);
+    expect(style.layers.some((l) => l.id.startsWith(WX_PREFIX))).toBe(false);
+    expect(mergeStyle(undefined, style).layers).toHaveLength(style.layers.length);
   });
 });

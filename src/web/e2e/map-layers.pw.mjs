@@ -52,22 +52,21 @@ test.describe('map layers and location (B-14)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('night map: fiord is fetched only after the toggle, and the choice survives a reload', async ({ page }) => {
-    const fiord = [];
-    page.on('request', (r) => { if (/styles\/fiord/.test(r.url())) fiord.push(r.url()); });
+  test('night map: the toggle shows the bundled style (no style fetch), and the choice survives a reload', async ({ page }) => {
+    const styles = [];
+    page.on('request', (r) => { if (/openfreemap\.org\/styles\//.test(r.url())) styles.push(r.url()); });
     const errors = await openMap(page, true);
-    await page.waitForTimeout(1500);
-    expect(fiord).toEqual([]);
     const night = page.locator('button.wx-night');
     await expect(night).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => styles.length, { timeout: 20000 }).toBe(1); // the scheme's own style
     await night.click();
     await expect(night).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => fiord.length, { timeout: 20000 }).toBe(1);
     expect(await page.evaluate(() => localStorage.getItem('wx.map'))).toBe('night');
     await page.reload();
     await expect(page.locator('.wx-map canvas.maplibregl-canvas')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('button.wx-night')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => fiord.length, { timeout: 20000 }).toBe(2);
+    await page.waitForTimeout(1500);
+    expect(styles.filter((u) => /fiord/.test(u))).toEqual([]);
     expect(errors).toEqual([]);
   });
 
