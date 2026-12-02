@@ -1,0 +1,34 @@
+name: unsigned-release-check
+# Daily: open an issue for each draft release older than 3 days (still unsigned); close it once the release is no longer a draft.
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          releases=$(gh release list --limit 100 --json tagName,isDraft,createdAt)
+          cutoff=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          stale=$(jq -r --arg c "$cutoff" '.[]|select(.isDraft and .createdAt<$c)|"\(.tagName)\t\(.createdAt)"' <<<"$releases")
+          drafts=$(jq -r '.[]|select(.isDraft)|.tagName' <<<"$releases")
+          issues=$(gh issue list --state open --limit 200 --json number,title)
+          while IFS=$'\t' read -r tag created; do
+            [ -n "$tag" ] || continue
+            title="Release $tag is still unsigned"
+            if [ "$(jq --arg t "$title" '[.[]|select(.title==$t)]|length' <<<"$issues")" != 0 ]; then continue; fi
+            gh issue create --title "$title" --body "The draft release $tag was created on ${created%%T*} and is still unsigned. Run \`deploy/sign-release.sh $tag\` on your own machine."
+          done <<<"$stale"
+          jq -r '.[]|select(.title|test("^Release .+ is still unsigned$"))|"\(.number)\t\(.title|sub("^Release ";"")|sub(" is still unsigned$";""))"' <<<"$issues" |
+          while IFS=$'\t' read -r num tag; do
+            grep -qxF -- "$tag" <<<"$drafts" && continue
+            gh issue close "$num" --comment "Release $tag is no longer a draft (published or deleted)."
+          done
