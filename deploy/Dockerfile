@@ -25,7 +25,7 @@ RUN make attributions precompress-assets && chmod -R a+rX build && chmod 755 bui
 
 # gcr.io/distroless/static-debian13:nonroot (multi-arch index digest); a bump is a reviewed change
 # and must keep tools/attributions/sources.json's package list (`make docker-check`).
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 ARG VERSION=unknown
 ARG REVISION=unknown
 ARG SOURCE=https://github.com/b0wter/WorkoutExplorer
