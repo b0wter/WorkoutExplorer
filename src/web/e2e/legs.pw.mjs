@@ -55,3 +55,43 @@ test('F-67: a leg hides the charts without data in it, all legs brings them back
   await page.locator('.wx-leg-pick').selectOption({ index: 0 });
   await expect.poll(() => charts.count()).toBe(all);
 });
+
+// Leg view: the chart slot fits the charts shown (no leftover height below the last chart), normal and tall, on every leg and back.
+for (const tall of [false, true]) {
+  test(`leg change: no large gap under the last chart (${tall ? 'taller' : 'normal'} charts)`, async ({ page }) => {
+    await open(page, workout('triathlon').view, { storage: tall ? { 'wx.charts': 'tall' } : {} });
+    const pick = page.locator('.wx-leg-pick');
+    await expect(pick.locator('option')).toHaveText(['Whole workout', 'Swim', 'Ride', 'Run']);
+    const charts = page.locator('.metric-chart');
+    const all = await charts.count();
+    const gap = () => page.evaluate(() => {
+      const slot = document.querySelector('#charts-slot').getBoundingClientRect();
+      const area = document.querySelector('.chart-area').getBoundingClientRect();
+      return Math.round(slot.bottom - area.bottom);
+    });
+    const base = await gap();
+    for (const label of ['Swim', 'Ride', 'Run', 'Whole workout']) {
+      await pick.selectOption({ label });
+      if (label === 'Whole workout') await expect.poll(() => charts.count()).toBe(all);
+      await page.waitForTimeout(300);
+      expect(Math.abs((await gap()) - base), `${label}: space below the charts vs whole workout`).toBeLessThan(8);
+    }
+  });
+}
+
+// Readout (stats bar) stays in view while the charts scroll, in the layouts desktop uses.
+test('readout stays in the viewport when scrolled into the charts (desktop widths, normal and tall)', async ({ page }, info) => {
+  test.skip(!['chromium', 'webkit'].includes(info.project.name), 'chromium and webkit are enough');
+  for (const [w, h, tall, fx] of [[1440, 900, false, 'triathlon'], [1440, 900, true, 'triathlon'], [800, 900, false, 'triathlon'], [1440, 900, false, 'ride-30min'], [1440, 900, true, 'indoor-no-gps'], [1100, 700, false, 'ride-30min']]) {
+    await page.setViewportSize({ width: w, height: h });
+    await open(page, workout(fx).view, { storage: tall ? { 'wx.charts': 'tall' } : {} });
+    if (fx === 'triathlon') await page.locator('.wx-leg-pick').selectOption({ label: 'Ride' });
+    await page.waitForTimeout(300);
+    const y = await page.evaluate(() => document.querySelector('.chart-area').getBoundingClientRect().top + scrollY + 150);
+    await page.evaluate((y) => scrollTo(0, y), y);
+    await page.waitForTimeout(200);
+    const r = await page.locator('.chart-stack .readout').boundingBox();
+    expect(r.y, `${fx} ${w}x${h} tall=${tall}: readout top`).toBeGreaterThanOrEqual(-1);
+    expect(r.y + r.height, `${fx} ${w}x${h} tall=${tall}: readout in window`).toBeLessThanOrEqual(h);
+  }
+});

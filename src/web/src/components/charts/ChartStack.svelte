@@ -160,6 +160,17 @@
     if (el) el.style.cssText = 'height:' + h + 'px';
   });
 
+  // A leg view shows fewer charts and readout cells than the class the page reserved for the whole
+  // workout (charts-N cells-M on the slot, page.css): follow it, and put the original back without a leg.
+  let slotClass: string | undefined;
+  $effect(() => {
+    const slot = stack.parentElement;
+    if (!slot?.classList.contains('charts')) return;
+    slotClass ??= slot.className;
+    const n = charts.length;
+    slot.className = view ? slotClass.replace(/charts-\d+/, 'charts-' + n).replace(/cells-\d+/, 'cells-' + (n + 1 + (data.metrics.distance ? 1 : 0))) : slotClass;
+  });
+
   // onready fires exactly once, in the first frame after the first width measurement:
   // right away when no chart will draw (time only, or too narrow), else when every chart
   // has done its first layout (MetricChart reports even with 0 buckets).
