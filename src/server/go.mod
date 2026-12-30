@@ -7,7 +7,7 @@ toolchain go1.26.11
 require github.com/muktihari/fit v0.28.4
 
 require (
-	github.com/andybalholm/brotli v1.2.6
+	github.com/andybalholm/brotli v1.2.7
 	golang.org/x/image v0.47.0
 	modernc.org/sqlite v1.60.1
 )
