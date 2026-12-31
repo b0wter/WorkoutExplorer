@@ -12,6 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UPDATE = os.environ.get("WX_TEST_UPDATE") or os.path.join(HERE, "..", "update.sh")
 SHELL = os.environ.get("WX_TEST_SHELL", "sh").split()
 REAL_MINISIGN = shutil.which("minisign")
+# minisign 2 makes SLH-DSA keys unless -E; hosts verify with 0.11/0.12, which read Ed25519 only (ADR-051).
+KEYGEN = ["-G", "-E"] if REAL_MINISIGN and not subprocess.run([REAL_MINISIGN, "-v"], capture_output=True, text=True).stdout.startswith("minisign 0.") else ["-G"]
 CURL = shutil.which("curl")
 
 
@@ -124,7 +126,7 @@ def minisign(*args, check=True):
 
 def keypair(d, name):
     pub, sec = os.path.join(d, name + ".pub"), os.path.join(d, name + ".key")
-    minisign("-G", "-W", "-p", pub, "-s", sec)
+    minisign(*KEYGEN, "-W", "-p", pub, "-s", sec)
     return pub, sec, open(pub).read().split("\n")[1]
 
 
@@ -363,7 +365,8 @@ class Test(unittest.TestCase):
         self.release("v1.5.0")
         self.host.latest = "v1.5.0"
         cases = [("WORKOUT_EXPLORER_AUTO_UPDATE", "yes"), ("WORKOUT_EXPLORER_AUTO_UPDATE", "ON"), ("WX_UPDATE_PUBLIC_KEY", ""),
-                 ("WX_UPDATE_PUBLIC_KEY", self.key[:-1]), ("WX_UPDATE_PUBLIC_KEY", "RW" + "!" * 54), ("WX_UPDATE_PUBLIC_KEY", self.key + "A")]
+                 ("WX_UPDATE_PUBLIC_KEY", self.key[:-1]), ("WX_UPDATE_PUBLIC_KEY", "RW" + "!" * 54), ("WX_UPDATE_PUBLIC_KEY", self.key + "A"),
+                 ("WX_UPDATE_PUBLIC_KEY", "U0w" + self.key[3:])]  # an SLH-DSA key (minisign 2), unreadable by 0.11/0.12
         for k, v in cases:
             with self.subTest(k=k, v=v):
                 saved = dict(self.env)

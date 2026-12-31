@@ -11,6 +11,8 @@ TOP = os.path.abspath(os.path.join(HERE, "..", ".."))
 SIGN = os.path.join(TOP, "deploy", "sign-release.sh")
 SHELL = os.environ.get("WX_TEST_SHELL", "sh").split()
 REAL_MINISIGN = shutil.which("minisign")
+# minisign 2 makes SLH-DSA keys unless -E; hosts verify with 0.11/0.12, which read Ed25519 only (ADR-051).
+KEYGEN = ["-G", "-E"] if REAL_MINISIGN and not subprocess.run([REAL_MINISIGN, "-v"], capture_output=True, text=True).stdout.startswith("minisign 0.") else ["-G"]
 TAG = "v9.9.9"
 IMAGE = "ghcr.io/b0wter/workout-explorer:%s@sha256:%s" % (TAG, "a" * 64)
 
@@ -45,9 +47,9 @@ class SignTest(unittest.TestCase):
         keys = os.path.join(cls.base, "keys")
         os.mkdir(keys)
         cls.pub, cls.sec = os.path.join(keys, "k.pub"), os.path.join(keys, "k.key")
-        minisign("-G", "-W", "-p", cls.pub, "-s", cls.sec)
+        minisign(*KEYGEN, "-W", "-p", cls.pub, "-s", cls.sec)
         cls.other = os.path.join(keys, "other.key")  # a key that does not match deploy/minisign.pub
-        minisign("-G", "-W", "-p", os.path.join(keys, "other.pub"), "-s", cls.other)
+        minisign(*KEYGEN, "-W", "-p", os.path.join(keys, "other.pub"), "-s", cls.other)
         # The scratch repository: this checkout's Makefile and tracked deploy files (working-tree copies).
         cls.repo = os.path.join(cls.base, "repo")
         files = run("git", "-C", TOP, "ls-files", "Makefile", "deploy").stdout.split()
@@ -185,6 +187,17 @@ class SignTest(unittest.TestCase):
     def test_refuses_key_that_does_not_match_minisign_pub(self):
         self.draft()
         self.assert_refused("does not verify with deploy/minisign.pub", key=self.other)
+
+    def test_refuses_a_public_key_that_is_not_ed25519(self):
+        # minisign 2 makes SLH-DSA keys (U0w...) by default; Debian's 0.11/0.12 on the hosts cannot verify them.
+        pub = os.path.join(self.repo, "deploy", "minisign.pub")
+        saved = open(pub).read()
+        lines = saved.split("\n")
+        self.addCleanup(lambda: open(pub, "w").write(saved))
+        with open(pub, "w") as f:
+            f.write("\n".join([lines[0], "U0w" + lines[1][3:]] + lines[2:]))
+        self.draft()
+        self.assert_refused("is not an Ed25519 minisign key")
 
     def test_refuses_a_release_that_is_not_a_draft(self):
         self.draft()
