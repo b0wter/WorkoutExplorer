@@ -24,7 +24,7 @@ type stripField struct {
 	offset              int // within the data message, after its record header
 }
 
-// stripDevField is one developer field of a definition (R4, decoder.go:583-611).
+// stripDevField is one developer field of a definition (R4, decoder.go:581-609).
 // Its third byte is the developer data index, not a base type.
 type stripDevField struct {
 	num, size, devIndex uint8
@@ -69,29 +69,29 @@ type framedRecord struct {
 	def        *stripDef // the definition read (definition) or in force (data message)
 }
 
-// isDefinitionHeader: R1, decoder.go:530-531. The compressed-timestamp bit is
+// isDefinitionHeader: R1, decoder.go:528-529. The compressed-timestamp bit is
 // tested first, because bit 6 of a compressed header is a local type bit.
 func isDefinitionHeader(h byte) bool {
 	const mask = proto.MesgCompressedHeaderMask | proto.MesgDefinitionMask
 	return h&mask == proto.MesgDefinitionMask
 }
 
-// hasDeveloperFields: R4, decoder.go:583; read on definition headers only.
+// hasDeveloperFields: R4, decoder.go:581; read on definition headers only.
 func hasDeveloperFields(h byte) bool { return h&proto.DevDataMask == proto.DevDataMask }
 
-// bigEndian: D2, decoder.go:550-554 and proto/value_unmarshal.go. Only 0 is
+// bigEndian: D2, decoder.go:548-552 and proto/value_unmarshal.go. Only 0 is
 // little-endian; every other architecture byte is read as big-endian.
 func bigEndian(arch byte) bool { return arch != proto.LittleEndian }
 
 // nextRecord frames the record at b[0] (R1-R5, L1) against the definitions in
 // force. It does not change defs: the caller installs a framed definition
-// with install (L2, decoder.go:543-548).
+// with install (L2, decoder.go:541-546).
 func nextRecord(b []byte, defs *[16]*stripDef) (framedRecord, frameStatus) {
 	if len(b) == 0 {
 		return framedRecord{}, frameEnd
 	}
 	h := b[0]
-	rec := framedRecord{header: h, local: proto.LocalMesgNum(h)} // R2, R3: decoder.go:627-632
+	rec := framedRecord{header: h, local: proto.LocalMesgNum(h)} // R2, R3: decoder.go:625-630
 	if isDefinitionHeader(h) {
 		d, n, ok := readDefinition(b)
 		if !ok {
@@ -100,12 +100,12 @@ func nextRecord(b []byte, defs *[16]*stripDef) (framedRecord, frameStatus) {
 		rec.definition, rec.length, rec.def = true, n, d
 		return rec, framed
 	}
-	d := defs[rec.local] // R5: decoder.go:633-635
+	d := defs[rec.local] // R5: decoder.go:631-633
 	if d == nil {
 		return rec, noDefinition
 	}
 	rec.def = d
-	rec.length = 1 + d.dataSize // L1: decoder.go:703, 857
+	rec.length = 1 + d.dataSize // L1: decoder.go:713, 867
 	if rec.length > len(b) {
 		return rec, doesNotFit
 	}
@@ -124,7 +124,7 @@ func (r framedRecord) install(defs *[16]*stripDef) {
 
 // readDefinition parses the definition message at b[0] (record header
 // included) and returns it with its length. Audit D1-D7 and V1,
-// decoder.go:538-611. The reserved byte (D1) is not read. A field of size 0
+// decoder.go:536-609 (fit v0.28.8). The reserved byte (D1) is not read. A field of size 0
 // adds no bytes (D6, 576-579). The base type is not checked (D5): a definition
 // with an invalid one is an uncounted record, never framed past `records`.
 func readDefinition(b []byte) (*stripDef, int, bool) {
@@ -132,7 +132,7 @@ func readDefinition(b []byte) (*stripDef, int, bool) {
 		return nil, 0, false
 	}
 	d := &stripDef{arch: b[2], big: bigEndian(b[2])}
-	if d.big { // D3: decoder.go:550-554
+	if d.big { // D3: decoder.go:548-552
 		d.global = binary.BigEndian.Uint16(b[3:5])
 	} else {
 		d.global = binary.LittleEndian.Uint16(b[3:5])
@@ -143,7 +143,9 @@ func readDefinition(b []byte) (*stripDef, int, bool) {
 		return nil, 0, false
 	}
 	for i := 0; i < nf; i++ {
-		f := stripField{num: b[n], size: b[n+1], baseType: b[n+2], offset: d.dataSize}
+		// D5: the declared base type as the decoder reads it, the base type
+		// number masked (basetype.FromByte, decoder.go:568, fit v0.28.8).
+		f := stripField{num: b[n], size: b[n+1], baseType: uint8(basetype.FromByte(b[n+2])), offset: d.dataSize}
 		d.fields = append(d.fields, f)
 		d.dataSize += int(f.size)
 		n += 3

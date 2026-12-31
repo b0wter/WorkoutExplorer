@@ -13,7 +13,7 @@
 
 | # | Decision | Where |
 | --- | --- | --- |
-| D-1 | `muktihari/fit` v0.28.4, custom listener, broadcast-only; only `internal/ingest` imports it | ADR-003 |
+| D-1 | `muktihari/fit` v0.28.8 (v0.28.4 until 31 Dec 2026), custom listener, broadcast-only; only `internal/ingest` imports it | ADR-003 |
 | D-2 | Two packages: `ingest` (FIT anti-corruption layer, I/O) and `workout` (types and every normalisation rule, pure) | section Packages |
 | D-3 | Time axis: whole seconds since `StartTime` (`[]int32`), strictly increasing; streams are `[]float64` with `NaN` for a missing sample and `nil` for an absent stream | section Normalised workout |
 | D-4 | Gaps of 2 to 4 s are filled at 1 s by linear interpolation; gaps of 5 s or more stay gaps | section Rules, R-3 |

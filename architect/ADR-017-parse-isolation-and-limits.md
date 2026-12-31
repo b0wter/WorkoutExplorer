@@ -9,9 +9,9 @@
 
 ## Context
 
-Every upload and every regeneration runs the FIT decoder (`muktihari/fit` v0.28.4, ADR-003) on bytes from the internet. A crafted file must not stop the process, exhaust its memory, or hold the parser so long that other uploads cannot run. Go has no per-goroutine memory cap: a parse that allocates without bound kills the whole process (`fatal error: out of memory` cannot be recovered).
+Every upload and every regeneration runs the FIT decoder (`muktihari/fit` v0.28.8, ADR-003) on bytes from the internet. A crafted file must not stop the process, exhaust its memory, or hold the parser so long that other uploads cannot run. Go has no per-goroutine memory cap: a parse that allocates without bound kills the whole process (`fatal error: out of memory` cannot be recovered).
 
-What a hostile file can do, checked in the v0.28.4 source (`decoder/decoder.go`, `decoder/readbuffer.go`) with our options (`WithBroadcastOnly`, `WithNoComponentExpansion`):
+What a hostile file can do, checked in the v0.28.4 source and again in v0.28.8 (`decoder/decoder.go`, `decoder/readbuffer.go`) with our options (`WithBroadcastOnly`, `WithNoComponentExpansion`):
 
 | Path | Bounded by the library? | Growth |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ What a hostile file can do, checked in the v0.28.4 source (`decoder/decoder.go`,
 | Retained messages | None with `WithBroadcastOnly` | — |
 | (rev. 5) Definition copies for the definition listener (our record counter, ADR-003 rev. 5; `decoder.go:613-621`, `sliceutil.Clone`) | Yes. One copy per definition, at most 765 bytes, nothing retained: the counter keeps only an int | Allocation linear in bytes (a definition is at least 6 bytes); CPU linear |
 | Component expansion (recursive) | Off (ADR-003 rev. 1) | — |
-| `fieldDescriptions` | **No.** One retained object per `field_description` message, cleared per sequence | Memory linear in those messages |
+| `fieldDescriptions` | **No.** One retained object per `field_description` message, cleared per sequence (v0.28.8: a description with an already known data index and field number replaces the old one, and each description scans the list first) | Memory linear in those messages; CPU descriptions² (at most 256², `MaxFieldDescriptions`) |
 | Developer-field lookup | **No.** Each developer field scans every field description | CPU: dev fields × field descriptions (super-linear) |
 | Our listener (`Recording`) | **No.** One value per `record`, `lap`, `session`, timer `event` (and `sport` message, rev. 1) | A 1-byte message (compressed-timestamp header, no fields) adds 96 to 200 bytes: 20 MB of them is 2 to 4 GB |
 | `workout.Normalise` | Linear in samples; gap filling inserts up to 3 samples per record | Memory up to 4 × records |
@@ -186,7 +186,7 @@ A child process (`workout-explorer parse-worker` with `RLIMIT_DATA` and a kill t
 - A second entry point in the binary, process start per upload, and behaviour that depends on Linux rlimits interacting with the Go runtime's address-space use (and on `os.Executable()` while a deploy replaces the binary).
 - Tests that need the built binary.
 
-It buys protection against exactly one class of failure: unbounded growth that our listener cannot see, or an unrecoverable runtime fatal error. The table above shows that in v0.28.4, with our options, no such growth path exists: the retained state is the field descriptions, which the listener counts. There is no recursion and no goroutine. `FuzzParse` (F-08 design) and the corpus guard this; ADR-003 already pins the version.
+It buys protection against exactly one class of failure: unbounded growth that our listener cannot see, or an unrecoverable runtime fatal error. The table above shows that in v0.28.4 and v0.28.8, with our options, no such growth path exists: the retained state is the field descriptions, which the listener counts. There is no recursion and no goroutine. `FuzzParse` (F-08 design) and the corpus guard this; ADR-003 already pins the version.
 
 ## Consequences
 

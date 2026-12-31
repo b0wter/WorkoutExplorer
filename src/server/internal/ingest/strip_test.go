@@ -185,6 +185,7 @@ func markers() [][]byte {
 	for _, s := range []string{
 		"Marker Person", "Marker Home Place", "Marker Rival Person", "MkrGid",
 		"MkrAntRx", "MkrAntTx", "MarkerLeaderOne", "MarkerLeaderTwo", // v1.4
+		"Marker Diver", // fit v0.28.8: tsb_diver_config.diver_name
 	} {
 		out = append(out, []byte(s))
 	}
@@ -193,6 +194,8 @@ func markers() [][]byte {
 		// v1.4: segment_id.device_id, the segment account keys (OQ-52), the leaders'
 		// activity and group keys, and the tank pods' sensor.
 		2_882_400_004, 2_882_400_005, 2_882_400_006, 2_882_400_007, 2_882_400_008, 2_882_400_009, 2_882_400_010, 2_882_400_011,
+		// fit v0.28.8: tsb_diver_config.ant_id and t1_owner_ant_id.
+		2_882_400_012, 2_882_400_013,
 	} {
 		out = append(out, []byte(strconv.FormatUint(uint64(n), 10)), binary.LittleEndian.AppendUint32(nil, n))
 	}
@@ -215,10 +218,12 @@ func markerFields() map[string]int {
 		le32(2_882_400_004): 1, le32(2_882_400_005): 1, le32(2_882_400_006): 1, le32(2_882_400_007): 1,
 		le32(2_882_400_008): 1, le32(2_882_400_009): 1, le32(2_882_400_010): 1,
 		le32(2_882_400_011): 2, // tank_update and tank_summary
-		le16(54_321):        2, // device_info.ant_device_number and hrm_profile.hrm_ant_id
-		le16(12_345):        1, le16(23_456): 1,
+		le32(2_882_400_012): 1, le32(2_882_400_013): 1,
+		le16(54_321): 2, // device_info.ant_device_number and hrm_profile.hrm_ant_id
+		le16(12_345): 1, le16(23_456): 1,
 		"Marker Person": 1, "Marker Home Place": 1, "Marker Rival Person": 1, "MkrGid": 1,
 		"MkrAntRx": 1, "MkrAntTx": 1, "MarkerLeaderOne": 1, "MarkerLeaderTwo": 1,
+		"Marker Diver": 1,
 	}
 }
 
@@ -248,8 +253,9 @@ func TestStripIdentifyingData(t *testing.T) {
 	acc := accept(t, upload)
 	stored := acc.Original
 	// 13 = 7 (serial numbers, ANT device numbers, hrm_ant_id) + device_number, device_id,
-	// the two leader fields and the two sensor fields; +3 account keys (OQ-52: blank) = 16.
-	if want := (StripCounts{BlankedFields: 16, RemovedMessages: 5}); acc.Stripped != want {
+	// the two leader fields and the two sensor fields; +3 account keys (OQ-52: blank) = 16;
+	// +3 tsb_diver_config fields (fit v0.28.8) = 19.
+	if want := (StripCounts{BlankedFields: 19, RemovedMessages: 5}); acc.Stripped != want {
 		t.Errorf("counts = %+v, want %+v", acc.Stripped, want)
 	}
 	for _, m := range markers() {
@@ -262,7 +268,7 @@ func TestStripIdentifyingData(t *testing.T) {
 	// Decoded with the library: blanks, removals, kept values.
 	msgs := decodeAll(t, stored)
 	var deviceInfos, zones, inZone, sports, devIDs, descs int
-	var channels, segIDs, segFiles, tankUpdates, tankSummaries int
+	var channels, segIDs, segFiles, tankUpdates, tankSummaries, divers int
 	str := func(m proto.Message, n byte) string {
 		if f, ok := fieldOf(m, n); ok && f.Value.Valid(f.BaseType) {
 			return f.Value.String()
@@ -311,6 +317,11 @@ func TestStripIdentifyingData(t *testing.T) {
 				t.Errorf("tank_summary.volume_used changed")
 			}
 			tankSummaries++
+		case mesgnum.TsbDiverConfig:
+			if f, ok := fieldOf(m, fieldnum.TsbDiverConfigLocationEnabled); !ok || f.Value.Bool() != typedef.BoolTrue {
+				t.Errorf("tsb_diver_config.location_enabled changed")
+			}
+			divers++
 		case mesgnum.FileId:
 			if !absent(m, fieldnum.FileIdSerialNumber) {
 				t.Errorf("file_id serial number not blank")
@@ -351,10 +362,10 @@ func TestStripIdentifyingData(t *testing.T) {
 		}
 	}
 	if deviceInfos != 3 || zones != 1 || inZone != 1 || sports != 1 || devIDs != 1 || descs != 1 ||
-		channels != 1 || segIDs != 1 || segFiles != 1 || tankUpdates != 1 || tankSummaries != 1 {
+		channels != 1 || segIDs != 1 || segFiles != 1 || tankUpdates != 1 || tankSummaries != 1 || divers != 1 {
 		t.Errorf("kept messages: device_info %d zones_target %d time_in_zone %d sport %d developer_data_id %d field_description %d "+
-			"ant_channel_id %d segment_id %d segment_file %d tank_update %d tank_summary %d",
-			deviceInfos, zones, inZone, sports, devIDs, descs, channels, segIDs, segFiles, tankUpdates, tankSummaries)
+			"ant_channel_id %d segment_id %d segment_file %d tank_update %d tank_summary %d tsb_diver_config %d",
+			deviceInfos, zones, inZone, sports, devIDs, descs, channels, segIDs, segFiles, tankUpdates, tankSummaries, divers)
 	}
 
 	// Byte level: every other record is equal, in order; only blank-table
@@ -563,7 +574,7 @@ func TestStripFrames(t *testing.T) {
 		}
 		lDesc, lRec := free[0], free[1]
 		// The copied field_description: developer data index 0, field number 1
-		// (the file's own is 0), base type 0x30.
+		// (the file's own is 0), base type 0x3F (invalid also masked, basetype.FromByte).
 		def := append([]byte(nil), recs[descDef].raw...)
 		def[0] = def[0]&^0x0F | lDesc
 		msg := append([]byte(nil), recs[descData].raw...)
@@ -582,7 +593,7 @@ func TestStripFrames(t *testing.T) {
 		if devIdx < 0 || num < 0 || bt < 0 || msg[1+devIdx] != 0 || msg[1+num] != 0 {
 			t.Fatalf("unexpected field_description in identifying-data.fit: % x", recs[descData].raw)
 		}
-		msg[1+num], msg[1+bt] = 1, 0x30
+		msg[1+num], msg[1+bt] = 1, 0x3F
 		// A record definition on another free local type with only developer field 1 (size 1).
 		recDef := []byte{0x60 | lRec, 0, 0, byte(mesgnum.Record), 0, 0, 1, 1, 1, 0}
 		rejected := []byte{lRec, 7}
@@ -979,8 +990,8 @@ func TestBlankFill(t *testing.T) {
 			t.Errorf("message %d field %d size %d arch=%#x: %d different fills across the declared types", k.mesg, k.field, k.size, k.arch, len(outs))
 		}
 	}
-	if cases != 20*17*13*4 {
-		t.Errorf("%d cases, want %d", cases, 20*17*13*4)
+	if cases != 23*17*13*4 { // 23 blank-table fields
+		t.Errorf("%d cases, want %d", cases, 23*17*13*4)
 	}
 	t.Logf("%d cases", cases)
 
@@ -1204,6 +1215,7 @@ var idRules = []idRule{
 			strings.HasSuffix(n, "uuid") || strings.HasSuffix(n, "identifier")
 	}},
 	{"profile type ant_channel_id", func(_ string, t profile.ProfileType) bool { return t == profile.AntChannelId }},
+	{"contains diver_name", func(n string, _ profile.ProfileType) bool { return strings.Contains(n, "diver_name") }},
 }
 
 // identifierLike applies the rules to the field's name, to each of its
@@ -1249,6 +1261,9 @@ var wantBlank = map[msgField]string{
 	{151, 10}: "leader_activity_id_string",
 	{319, 0}:  "sensor",
 	{323, 0}:  "sensor",
+	{366, 0}:  "ant_id",
+	{366, 1}:  "diver_name",
+	{366, 5}:  "t1_owner_ant_id",
 }
 
 // wantKept is ADR-023 rev. 4 item 4a's keptIdentifiers table, exactly.
@@ -1270,6 +1285,7 @@ var wantKept = map[msgField]string{
 	{201, 2}:  "field_id",
 	{202, 2}:  "field_id",
 	{375, 3}:  "battery_identifier",
+	{364, 0}:  "sonar_packet_id",
 }
 
 // tableProblems applies the identifier rule to the whole pinned profile and
@@ -1558,7 +1574,7 @@ func TestStripRejectedRecord(t *testing.T) {
 		t.Fatalf("local types 15 and 14 are not free behind the insert point: %v", free)
 	}
 	at := starts[ins]
-	bad := []byte{0x4F, 0, 0, 0x00, 0xFF, 1, 0, 1, 0x30} // local 15, global 0xFF00, one field of base type 0x30
+	bad := []byte{0x4F, 0, 0, 0x00, 0xFF, 1, 0, 1, 0x3F} // local 15, global 0xFF00, one field of base type 0x3F (0x1F masked: invalid)
 	dd := append([]byte(nil), recs[devDef].raw...)
 	dd[0] = dd[0]&^0x0F | 14
 	dm := append([]byte(nil), recs[devData].raw...)
