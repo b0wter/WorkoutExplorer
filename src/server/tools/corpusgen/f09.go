@@ -68,6 +68,9 @@ func identifyingData() file {
 		mesgdef.NewTankUpdate(nil).SetTimestamp(ts(60)).SetSensor(typedef.AntChannelId(2_882_400_011)).SetPressureScaled(200).ToMesg(nil),
 		mesgdef.NewTankSummary(nil).SetTimestamp(ts(end)).SetSensor(typedef.AntChannelId(2_882_400_011)).
 			SetStartPressureScaled(200).SetEndPressureScaled(50).SetVolumeUsedScaled(10).ToMesg(nil),
+		// fit v0.28.8 profile: a dive buoy's diver entry (ADR-023 rev. 10).
+		mesgdef.NewTsbDiverConfig(nil).SetAntId(2_882_400_012).SetDiverName([]string{"Marker Diver"}).
+			SetT1OwnerAntId(2_882_400_013).SetLocationEnabled(typedef.BoolTrue).ToMesg(nil),
 		mesgdef.NewSport(nil).SetSport(typedef.SportCycling).SetSubSport(typedef.SubSportRoad).SetName("Marker Sport Name").ToMesg(nil),
 		// Zone messages stay as uploaded (OQ-50).
 		mesgdef.NewZonesTarget(nil).SetMaxHeartRate(187).SetThresholdHeartRate(168).SetFunctionalThresholdPower(251).
@@ -96,7 +99,7 @@ func identifyingData() file {
 
 // badBaseType makes ride-30min-bad-basetype.fit from the base ride (F-09
 // design v1.5, section Corpus): one 9-byte definition message with an invalid
-// base type (0x30) is inserted before the first record data message at or
+// base type (0x3F; fit v0.28.8 masks the base type number, so 0x30 now reads as uint64z) is inserted before the first record data message at or
 // after 60 % of the record messages. The local type L it uses is one that no
 // message after the insert point uses, so the old framing could still read
 // everything behind it; L is returned for the hand-off. Data size, header CRC
@@ -178,7 +181,7 @@ func badBaseType(base []byte) (file []byte, local byte, err error) {
 		return nil, 0, fmt.Errorf("no free local type after the insert point")
 	}
 	at := recs[ins].at
-	def := []byte{0x40 | local, 0, 0, 0x00, 0xFF, 1, 0, 1, 0x30}
+	def := []byte{0x40 | local, 0, 0, 0x00, 0xFF, 1, 0, 1, 0x3F}
 	out := append([]byte(nil), base[:at]...)
 	out = append(out, def...)
 	out = append(out, base[at:end]...)

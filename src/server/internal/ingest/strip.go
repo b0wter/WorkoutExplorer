@@ -115,13 +115,9 @@ func stripSeq(out, data []byte, sp seqSpan) ([]byte, StripCounts, error) {
 		_, _ = c.Write(hdr[:12])
 		binary.LittleEndian.PutUint16(hdr[12:14], c.Sum16())
 	}
-	// File CRC over the header and the records, for both header sizes. The
-	// decoder resets its CRC after a 14-byte header and checks the records
-	// alone (decoder.go:499-502, 934-946). The result is the same: a CRC-16
-	// over a block followed by that block's correct CRC, little-endian, is 0,
-	// which is the reset state, and the header CRC written above is the
-	// correct CRC of bytes 0-11 (audit H6; decodesToEnd proves it on every
-	// stored file).
+	// File CRC over the header (with its CRC) and the records, for both
+	// header sizes, as the decoder computes it (audit H6, decoder.go:497-504,
+	// 944-956 in fit v0.28.8; decodesToEnd proves it on every stored file).
 	c := crc16.New()
 	_, _ = c.Write(out[hdrAt:])
 	return binary.LittleEndian.AppendUint16(out, c.Sum16()), counts, nil

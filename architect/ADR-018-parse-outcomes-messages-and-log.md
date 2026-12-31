@@ -56,7 +56,7 @@ Three consumers need the parse outcome. F-09 turns it into an HTTP response, and
    | `data_end_s` | Seconds from the workout start to the last intact record (if truncated and accepted) |
    | `records` | `record` messages read |
    | `duration_ms` | Wall time of the parse, slot wait excluded |
-   | `cause` | The error chain text (if rejected): our wrapping plus the decoder's message. v0.28.4 decoder errors hold byte positions, CRC values, message and field numbers and base types only, never field values. Our own wrapping never formats a field value |
+   | `cause` | The error chain text (if rejected): our wrapping plus the decoder's message. v0.28.4 to v0.28.8 decoder errors hold byte positions, CRC values, message and field numbers and base types only, never field values. Our own wrapping never formats a field value |
    | `panic`, `frames` | The panic value as text, and up to 32 stack frames as `function file:line` (if `internal`). No argument words: Go's default traceback prints raw argument words, which can be the bits of a coordinate |
 
    Never logged: positions in any form, start time, time zone, timestamps from the file, totals, stream values, serial number, file name.

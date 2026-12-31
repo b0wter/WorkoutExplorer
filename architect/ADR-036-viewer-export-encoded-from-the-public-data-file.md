@@ -4,7 +4,7 @@
 - **Date:** 2 Nov 2026
 - **Features:** F-24 (introduces it), F-30 (reuses the build), F-31 (memory measure)
 - **Supersedes:** none. Narrows [ADR-003](ADR-003-fit-decoding-library.md) item 2 ("only `ingest` imports the library") by one production package
-- **Depends on:** [ADR-003](ADR-003-fit-decoding-library.md) (pinned `muktihari/fit` v0.28.4), [ADR-005](ADR-005-workout-data-file-format-v1.md) item 7 (no coordinates in the metadata), [ADR-028](ADR-028-public-files-rebuilt-whole-page-as-commit-point.md)
+- **Depends on:** [ADR-003](ADR-003-fit-decoding-library.md) (pinned `muktihari/fit` v0.28.8), [ADR-005](ADR-005-workout-data-file-format-v1.md) item 7 (no coordinates in the metadata), [ADR-028](ADR-028-public-files-rebuilt-whole-page-as-commit-point.md)
 - **Requirements:** SH-8, SH-4, UP-9, NFR Security; TD invariant I-3
 
 ## Context

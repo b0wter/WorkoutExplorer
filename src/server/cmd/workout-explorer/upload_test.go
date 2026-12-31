@@ -294,10 +294,12 @@ func TestUploadEndToEnd(t *testing.T) {
 // identifying markers (see the ingest tests).
 func identifyingMarkers() [][]byte {
 	out := [][]byte{[]byte("Marker Person"), []byte("Marker Home Place"), []byte("Marker Rival Person"), []byte("MkrGid"),
-		[]byte("MkrAntRx"), []byte("MkrAntTx"), []byte("MarkerLeaderOne"), []byte("MarkerLeaderTwo")} // v1.4
+		[]byte("MkrAntRx"), []byte("MkrAntTx"), []byte("MarkerLeaderOne"), []byte("MarkerLeaderTwo"), // v1.4
+		[]byte("Marker Diver")} // fit v0.28.8: tsb_diver_config
 	for _, n := range []uint32{3_735_928_559, 2_882_400_001, 2_882_400_002, 2_882_400_003, 424_242,
 		// v1.4: segment device ID, the segment account keys (OQ-52), leader keys, tank sensor.
-		2_882_400_004, 2_882_400_005, 2_882_400_006, 2_882_400_007, 2_882_400_008, 2_882_400_009, 2_882_400_010, 2_882_400_011} {
+		2_882_400_004, 2_882_400_005, 2_882_400_006, 2_882_400_007, 2_882_400_008, 2_882_400_009, 2_882_400_010, 2_882_400_011,
+		2_882_400_012, 2_882_400_013} { // fit v0.28.8: tsb_diver_config ANT IDs
 		out = append(out, []byte(strconv.FormatUint(uint64(n), 10)), binary.LittleEndian.AppendUint32(nil, n))
 	}
 	for _, n := range []uint16{54_321, 12_345, 23_456} {
@@ -342,7 +344,7 @@ func TestUploadIdentifyingData(t *testing.T) {
 		}
 	}
 	// The log carries counts only.
-	if !strings.Contains(a.logs.String(), `"blanked_fields":16`) || !strings.Contains(a.logs.String(), `"removed_messages":5`) {
+	if !strings.Contains(a.logs.String(), `"blanked_fields":19`) || !strings.Contains(a.logs.String(), `"removed_messages":5`) {
 		t.Errorf("log lacks the strip counts: %s", a.logs.String())
 	}
 }

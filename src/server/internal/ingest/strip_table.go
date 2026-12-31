@@ -41,6 +41,11 @@ var blankTable = map[uint16][]uint8{
 	// The tank pods' sensor is an ant_channel_id (uint32z) packing the pod's device number.
 	uint16(mesgnum.TankUpdate):  {fieldnum.TankUpdateSensor},
 	uint16(mesgnum.TankSummary): {fieldnum.TankSummarySensor},
+	// fit v0.28.8 (ADR-023 rev. 10): the dive buoy's diver list, the diver's
+	// ANT ID, the owning watch's ANT ID and the diver's name.
+	uint16(mesgnum.TsbDiverConfig): {
+		fieldnum.TsbDiverConfigAntId, fieldnum.TsbDiverConfigDiverName, fieldnum.TsbDiverConfigT1OwnerAntId,
+	},
 }
 
 // blankKey names one field of one global message.
@@ -113,4 +118,5 @@ var keptIdentifiers = []keptIdentifier{
 	{uint16(mesgnum.ExdDataFieldConfiguration), fieldnum.ExdDataFieldConfigurationFieldId, "a data screen field"},
 	{uint16(mesgnum.ExdDataConceptConfiguration), fieldnum.ExdDataConceptConfigurationFieldId, "a data screen field"},
 	{uint16(mesgnum.DeviceAuxBatteryInfo), fieldnum.DeviceAuxBatteryInfoBatteryIdentifier, "which battery of the device"},
+	{uint16(mesgnum.TsbSonarMessageEvent), fieldnum.TsbSonarMessageEventSonarPacketId, "the sonar packet's kind (an enum code)"},
 }
