@@ -28,7 +28,8 @@ function base(data: WorkoutData): StyleSpecification {
 
 /** Validation messages (empty when the style is valid). */
 function errors(style: StyleSpecification): string[] {
-  return validateStyleMin(style).map((e) => e.message);
+  // maplibre-gl 6.22 types with style-spec 27, the pinned validator is 26 (major, updated separately): cast.
+  return validateStyleMin(style as Parameters<typeof validateStyleMin>[0]).map((e) => e.message);
 }
 
 /** Kinds of the wx-route features, to show which case a style covers. */
