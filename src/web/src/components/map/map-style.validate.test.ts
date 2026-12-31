@@ -1,7 +1,7 @@
 // Style-spec validation of our styles in CI (F-06 design v1.5, Tests; ADR-013 rev. 3
 // decision 7; QA-06-r3-2). Production skips MapLibre's runtime validation
 // (`validateStyle` is dev-only), so this test checks every style map-style.ts produces with
-// the pinned style-spec validator (26.11.0; maplibre-gl 6.22 ships 27.x until that major is taken).
+// the validator of the exact style-spec version the locked maplibre-gl uses.
 //
 // Rule for later features: every feature that adds or changes wx- sources or layers (F-14,
 // F-17, F-25, F-26) adds its styles here.
@@ -28,8 +28,7 @@ function base(data: WorkoutData): StyleSpecification {
 
 /** Validation messages (empty when the style is valid). */
 function errors(style: StyleSpecification): string[] {
-  // maplibre-gl 6.22 types with style-spec 27, the pinned validator is 26 (major, updated separately): cast.
-  return validateStyleMin(style as Parameters<typeof validateStyleMin>[0]).map((e) => e.message);
+  return validateStyleMin(style).map((e) => e.message);
 }
 
 /** Kinds of the wx-route features, to show which case a style covers. */
