@@ -6,6 +6,6 @@
   "type": "module",
   "description": "Browser UI suite (make ui-test); own package so that src/web's install, check and size budget never see Playwright.",
   "devDependencies": {
-    "@playwright/test": "1.49.1"
+    "@playwright/test": "1.65.2"
   }
 }
