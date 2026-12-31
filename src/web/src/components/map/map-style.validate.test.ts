@@ -1,7 +1,7 @@
 // Style-spec validation of our styles in CI (F-06 design v1.5, Tests; ADR-013 rev. 3
 // decision 7; QA-06-r3-2). Production skips MapLibre's runtime validation
 // (`validateStyle` is dev-only), so this test checks every style map-style.ts produces with
-// the validator of the exact style-spec version the locked maplibre-gl uses.
+// the pinned style-spec validator (26.11.0; maplibre-gl 6.22 ships 27.x until that major is taken).
 //
 // Rule for later features: every feature that adds or changes wx- sources or layers (F-14,
 // F-17, F-25, F-26) adds its styles here.
