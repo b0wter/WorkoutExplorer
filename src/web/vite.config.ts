@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import type { Plugin } from 'vite';
 import { langFiles, langMetas, readTranslations } from './scripts/lang-files.mjs';
-import { GROUPS, PAGES, TRANSLATED } from './src/i18n/groups';
+import { GROUPS, PAGES, TRANSLATED } from './src/i18n/groups.ts';
 
 // Typed locally so @types/node does not leak Node globals into the app's type check (F-01 D-4).
 declare const process: { env: Record<string, string | undefined>; cwd(): string };

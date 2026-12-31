@@ -126,10 +126,10 @@ describe('readout strip (F-33)', () => {
     box.append(corner);
     report([{ contentRect: { height: 57 } } as ResizeObserverEntry], {} as ResizeObserver);
     expect(box.style.getPropertyValue('--wx-strip')).toBe('57px');
-    // jsdom does not resolve var(): check that the corner takes the property, only in fullscreen.
-    expect(getComputedStyle(corner).bottom).not.toContain('--wx-strip');
+    // The corner takes the property's value, only in fullscreen.
+    expect(getComputedStyle(corner).bottom).not.toBe('57px');
     document.documentElement.classList.add('wx-fs');
-    expect(getComputedStyle(corner).bottom).toBe('var(--wx-strip, 0px)');
+    expect(getComputedStyle(corner).bottom).toBe('57px');
   });
 });
 

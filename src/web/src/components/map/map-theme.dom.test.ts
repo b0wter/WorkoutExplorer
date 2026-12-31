@@ -16,12 +16,17 @@ import {
   styleUrlFor,
 } from './map-style';
 
+/** A detached element has no computed style. */
+function attached(): HTMLDivElement {
+  return document.body.appendChild(document.createElement('div'));
+}
+
 describe('mapColours', () => {
   it('falls back to the light values where no theme is present', () => {
     expect(mapColours(document.createElement('div'))).toEqual(MAP_COLOURS);
   });
   it('reads the theme from the element', () => {
-    const el = document.createElement('div');
+    const el = attached();
     el.style.setProperty('--route', '#ff5cae');
     el.style.setProperty('--map-bg', '#1b1c1f');
     const c = mapColours(el);
@@ -62,7 +67,7 @@ describe('recolour', () => {
 describe('classColours (F-25 C-5)', () => {
   it('falls back to the light values; reads --seq-k and --div-k from the element', () => {
     expect(classColours(document.createElement('div'))).toEqual(CLASS_COLOURS);
-    const el = document.createElement('div');
+    const el = attached();
     el.style.setProperty('--seq-11', '#010203');
     el.style.setProperty('--div-0', '#040506');
     const c = classColours(el);

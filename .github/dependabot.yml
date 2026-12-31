@@ -17,6 +17,9 @@ updates:
       # svelte 5.58.1+ adds ~3.5 KB to the entry bundle and breaks the ADR-011 budget; revisit when the cause is known.
       - dependency-name: svelte
         versions: ['>5.58.0']
+      # TypeScript 7: revisit when svelte-check supports it without the experimental flag.
+      - dependency-name: typescript
+        versions: ['>=7']
     groups:
       npm:
         patterns: ['*']

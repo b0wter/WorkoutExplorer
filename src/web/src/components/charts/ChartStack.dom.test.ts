@@ -282,6 +282,13 @@ afterEach(() => {
 
 // ---- tests -------------------------------------------------------------------------
 
+/** The transform as the DOM serializes it (numbers are rounded to 6 significant digits). */
+function css(transform: string): string {
+  const el = document.createElement('i');
+  el.style.transform = transform;
+  return el.style.transform;
+}
+
 describe('ChartStack in jsdom', () => {
   it('throws on a cursor store for another sample count (wiring check)', () => {
     const data = golden('ride-4h');
@@ -547,14 +554,14 @@ describe('ChartStack in jsdom', () => {
     env.frame();
     const x = env.charts[0].u.valToPos(m.data.time[1234], 'x');
     for (const l of lines(m)) {
-      expect(l.style.transform).toBe(`translateX(${x}px)`);
+      expect(l.style.transform).toBe(css(`translateX(${x}px)`));
       expect(l.style.visibility).toBe('visible');
     }
 
     layout(500);
     const x2 = env.charts[0].u.valToPos(m.data.time[1234], 'x');
     expect(x2).not.toBe(x);
-    for (const l of lines(m)) expect(l.style.transform).toBe(`translateX(${x2}px)`);
+    for (const l of lines(m)) expect(l.style.transform).toBe(css(`translateX(${x2}px)`));
 
     m.cursor.set(null);
     env.frame();
@@ -597,7 +604,7 @@ describe('ChartStack in jsdom', () => {
     m.cursor.set(500);
     env.frame();
     const x = env.charts[0].u.valToPos(m.data.time[500], 'x');
-    expect(lines(m).every((l) => l.style.transform === `translateX(${x}px)`)).toBe(true);
+    expect(lines(m).every((l) => l.style.transform === css(`translateX(${x}px)`))).toBe(true);
     expect(readout(m)[0]).toBe(readoutFields(m.data)[0].text(500));
     expect(m.reported).toEqual([boom]);
   });
@@ -932,7 +939,7 @@ describe('F-17 range selection and x-axis toggle', () => {
     const u = env.charts[0].u;
     const left = u.valToPos(data.time[100], 'x');
     const width = u.valToPos(data.time[500], 'x') - left;
-    expect(shades(m)[0].style.transform).toBe(`translateX(${left}px) scaleX(${width})`);
+    expect(shades(m)[0].style.transform).toBe(css(`translateX(${left}px) scaleX(${width})`));
     expect(shades(m).every((s) => s.style.visibility === 'visible')).toBe(true);
     selection.clear();
     env.frame();
