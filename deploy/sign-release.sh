@@ -19,6 +19,8 @@ key=${2:-$HOME/.minisign/workout-explorer.key}
 printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "sign: '$tag' is not a vX.Y.Z tag" >&2; exit 1; }
 top=$(git rev-parse --show-toplevel)
 pub=$top/deploy/minisign.pub
+# Hosts verify with their distribution's minisign 0.11/0.12, which reads Ed25519 keys only (ADR-051; minisign 2: -G -E).
+sed -n 2p "$pub" | grep -Eqx 'RW[A-Za-z0-9+/]{54}' || { echo "sign: deploy/minisign.pub is not an Ed25519 minisign key (RW...); hosts cannot verify it" >&2; exit 1; }
 [ -f "$key" ] || { echo "sign: no secret key at $key" >&2; exit 1; }
 case $(cd "$(dirname "$key")" && pwd -P)/ in "$(cd "$top" && pwd -P)"/*) echo "sign: the secret key must not live inside the repository" >&2; exit 1 ;; esac
 sha=$(git rev-parse "$tag^{commit}")

@@ -353,7 +353,7 @@ Fill `/srv/workout-explorer/.env` from `example.env` as in "Configure", includin
 
 **Release signing key.** It exists: the public half is `deploy/minisign.pub` (committed) and the DNS TXT record `_wx-release-key.workouts.plugman.de` (the name in "Updates", step 1), both the same line; the secret half is `~/.minisign/workout-explorer.key` on your own machine, password-protected, with an offline copy (for example on a USB stick). The secret key and its password never enter the repository, CI, a release or the VPS. Leave `deploy/minisign.pub` as it is.
 
-**Only if the secret key is lost or stolen:** make a new one on your own machine, never on the VPS or in CI, with the distribution's `minisign` (`-f` overwrites the old key files):
+**Only if the secret key is lost or stolen:** make a new one on your own machine, never on the VPS or in CI, with the distribution's `minisign` (`-f` overwrites the old key files). The key must be Ed25519 (its public line starts with `RW`): hosts verify with minisign 0.11/0.12, and minisign 2 makes SLH-DSA keys unless given `-E`, so with minisign 2 (`minisign -v`) add `-E` after `-G`:
 
 ```sh
 mkdir -p ~/.minisign && minisign -G -f -p deploy/minisign.pub -s ~/.minisign/workout-explorer.key   # asks for a password

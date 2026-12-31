@@ -14,7 +14,7 @@ The updater must check a minisign (Ed25519) signature on the host before anythin
 ## Decision
 
 1. **The updater is a POSIX shell script, `update.sh`,** in the deploy directory, next to the scripts it drives. It ships in the signed deploy archive and is replaced by the deploy it runs; the checking code of a run is always the copy installed before that run.
-2. **The verifier is the `minisign` package of the host's distribution** (Debian bookworm 0.11, trixie 0.12). The pin is the distribution's package archive, which the host already trusts for every security update. The default prehashed signature format is read by both versions.
+2. **The verifier is the `minisign` package of the host's distribution** (Debian bookworm 0.11, trixie 0.12). The pin is the distribution's package archive, which the host already trusts for every security update. The default prehashed signature format is read by both versions. The release key stays Ed25519 (`RW…`), and `update.sh` and `sign-release.sh` accept only such keys: minisign 2 (Fedora 44, Dec 2026) makes SLH-DSA keys (`SL`, base64 `U0w…`) unless given `-E`, which 0.11/0.12 cannot verify; its signatures with an Ed25519 key are the same prehashed format.
 3. **The public key is pinned by the hoster in `.env` (`WX_UPDATE_PUBLIC_KEY`)** and passed to `minisign` as a value. It is never read from a release, the repository or a download. The hoster takes it from `deploy/minisign.pub` on GitHub and confirms it against the DNS TXT record on the operator's domain. A new key is pinned by hand (OQ-217).
 
 ## Rejected
