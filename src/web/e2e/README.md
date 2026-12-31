@@ -18,12 +18,12 @@ make ui-test PROJECT=chromium UI_ARGS=f74     # one file
 What it does (`run.sh`): builds the web bundle and the server into `build/ui-test/` (never `build/web` or `build/data`, so a dev
 server keeps running), generates the suite's own synthetic FIT files (`corpusgen -e2e`), starts its own Go server and Caddy on two
 free ports (never 18080/18081), uploads and publishes the shared fixtures once, and runs Playwright in the Docker image
-`mcr.microsoft.com/playwright:v1.49.1-noble` (browsers included, `--network host`). Needs Docker, Go, Node, and the pinned Caddy
+`mcr.microsoft.com/playwright:v1.65.2-noble` (browsers included, `--network host`). Needs Docker, Go, Node, and the pinned Caddy
 (`make caddy` runs as a dependency). Logs: `build/ui-test/server.log`, `caddy.log`; results, traces and screenshots of failures:
 `build/ui-test/results/`; the HTML report: `build/ui-test/html` (`npx playwright show-report build/ui-test/html`).
 `UI_SKIP_BUILD=1 sh src/web/e2e/run.sh "$PWD/build/tools/caddy-2.11/caddy" ...` reuses the last build while you write a test.
 
-`@playwright/test` is pinned to 1.49.1 in `package.json` (its own package: `src/web`'s install, type check and bundle budget never
+`@playwright/test` is pinned to 1.65.2 in `package.json` (its own package: `src/web`'s install, type check and bundle budget never
 see it) and must equal the Docker image's version.
 
 ## Projects

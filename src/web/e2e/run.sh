@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/../../.." && pwd)
 caddy=$1
 shift
 out=$root/build/ui-test
-image=mcr.microsoft.com/playwright:v1.49.1-noble # keep equal to @playwright/test in package.json
+image=mcr.microsoft.com/playwright:v1.65.2-noble # keep equal to @playwright/test in package.json
 
 free_port() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
 
