@@ -1,11 +1,11 @@
 # ADR-023 Identifying data stripped by a byte-level rewriter in `ingest`, verified by a second parse
 
 - **Status:** accepted
-- **Revision:** 10 (31 Dec 2026: `muktihari/fit` v0.28.8, profile 21.223; message 366 blanked, 364 kept, items 3a, 4, 4a). Revision 9: 22 Oct 2026. First version 16 Oct 2026. The "(rev. N)" tags mark where a rule was introduced; each rule is stated in its current form
+- **Revision:** 11 (2 Jan 2027, the user's decisions on QA-DEP-r1 Q1 to Q3: names of other people blanked (`diver_name`, `opponent_name`), message 364 removed, identifier rule line `name`; items 4, 4a, 5). Revision 10: 31 Dec 2026 (`muktihari/fit` v0.28.8, profile 21.223). Revision 9: 22 Oct 2026. First version 16 Oct 2026. The "(rev. N)" tags mark where a rule was introduced; each rule is stated in its current form
 - **History:** [architect/history/ADR-023-identifying-data-stripped-by-a-byte-level-rewriter.md](history/ADR-023-identifying-data-stripped-by-a-byte-level-rewriter.md) (revision list, struck and replaced text)
 - **Features:** F-09 (introduces it), F-12 (serves the stored file), F-29 (lists what is removed), F-30 (regenerate re-applies it), F-32
 - **Supersedes:** none. Adds to ADR-003 (rev. 4; rev. 5 for rev. 4 of this ADR), ADR-017 (rev. 2; rev. 5), ADR-018 (rev. 2; rev. 3), ADR-004 (rev. 7; rev. 8)
-- **Requirements:** UP-9 ((1) blank serial numbers, ANT+ device numbers and ANT IDs, keep transmission types; rev. 3: meant literally, every ANT+ device number of every sensor in any message, raw ANT messages removed, segment device IDs and leaders' activity IDs blanked; rev. 4: segment account keys blanked; (2) remove the user profile; (3) remove saved locations; (4) remove segment leaderboard entries; besides these only repaired framing, and (rev. 4) when reading stops early at a damaged record, the stored file ends at that record; none of it shown, logged or stored), AP-10 (zones never from the user profile), UP-2, UP-3, NFR Privacy (store as little as possible), TD Publish and view flow (Publish 2), TD Security and privacy (Originals), F-09 AC 6 and AC 7; TD invariants I-2, I-5, I-8
+- **Requirements:** UP-9 ((1) blank serial numbers, ANT+ device numbers and ANT IDs, keep transmission types; rev. 3: meant literally, every ANT+ device number of every sensor in any message, raw ANT messages removed, segment device IDs and leaders' activity IDs blanked; rev. 4: segment account keys blanked; (2) remove the user profile; (3) remove saved locations; (4) remove segment leaderboard entries; (5) remove raw radio messages; rev. 11: names of other people the file records blanked; besides these only repaired framing, and (rev. 4) when reading stops early at a damaged record, the stored file ends at that record; none of it shown, logged or stored), AP-10 (zones never from the user profile), UP-2, UP-3, NFR Privacy (store as little as possible), TD Publish and view flow (Publish 2), TD Security and privacy (Originals), F-09 AC 6 and AC 7; TD invariants I-2, I-5, I-8
 
 ## Context
 
@@ -73,13 +73,14 @@ Options checked against `muktihari/fit` v0.28.4:
    | (rev. 3) `segment_file` (151) | `leader_activity_id` (9) and `leader_activity_id_string` (10): the leaders' activity IDs, as number and as text | (1), (4): the same IDs that the removed message 149 carries |
    | (rev. 4, OQ-52) `segment_file` (151) | `user_profile_primary_key` (4) and `leader_group_primary_key` (8): the accounts of the segment's creator and of the leaders' groups | (4) |
    | (rev. 3) `tank_update` (319), `tank_summary` (323) | `sensor` (0): profile type `ant_channel_id` (uint32z), which packs the tank pod's ANT device number | (1) |
-   | (rev. 10, profile 21.223) `tsb_diver_config` (366), a dive buoy's diver list | `ant_id` (0) the diver's ANT ID, `t1_owner_ant_id` (5) the ANT ID of the watch that owns the diver's tank pod, `diver_name` (1) the diver's name | (1); `diver_name`: identifies a person, not needed to show the workout (UP-9 lead sentence; not in UP-9's numbered list, to be confirmed by the user) |
+   | (rev. 10, profile 21.223) `tsb_diver_config` (366), a dive buoy's diver list | `ant_id` (0) the diver's ANT ID, `t1_owner_ant_id` (5) the ANT ID of the watch that owns the diver's tank pod, `diver_name` (1) the diver's name | (1); `diver_name`: names of other people (rev. 11, the user, 2 Jan 2027) |
+   | (rev. 11) `session` (18) | `opponent_name` (84) | names of other people (the user, 2 Jan 2027) |
 
-   The table has 23 fields in 13 messages. `TestStripTable` compares `blankTable` with it exactly.
+   The table has 24 fields in 14 messages. `TestStripTable` compares `blankTable` with it exactly.
 
    `leader_activity_id_string` and the tank `sensor` fields were not in the user's list of 16 Oct 2026. They carry the same data as fields on it: the leaders' activity IDs as text, and an ANT device number inside a packed channel ID. So they follow the literal reading. The user has confirmed both (rev. 4; feature file, Decisions).
 
-   Kept: ANT transmission-type fields (`device_info.ant_transmission_type`, `ant_channel_id.transmission_type`, `*_ant_id_trans_type` in the profiles; OQ-46, decided by the user); `ant_channel_id.device_type` and every `device_index` (a sensor kind and a slot, not an identifier); user-chosen names (`sport.name`, `bike_profile.name`, `device_info.product_name`, `segment_id.name`, …); developer data and its descriptions. No row names a message of item 5.
+   Kept: ANT transmission-type fields (`device_info.ant_transmission_type`, `ant_channel_id.transmission_type`, `*_ant_id_trans_type` in the profiles; OQ-46, decided by the user); `ant_channel_id.device_type` and every `device_index` (a sensor kind and a slot, not an identifier); user-chosen names of things (sport profiles, devices, zones, workouts, courses, segments; listed in item 4a's `keptIdentifiers`); developer data and its descriptions. No row names a message of item 5.
 
 4a. **(rev. 3) Identifier rule.** `TestStripTable` walks every field of every message of the pinned profile, outside the messages of item 5. A field is **identifier-like** if its name, or the name of one of its subfields, matches one of these rules, or its profile type is `ant_channel_id`:
 
@@ -91,7 +92,9 @@ Options checked against `muktihari/fit` v0.28.4:
    | contains `primary_key` | `user_profile_primary_key` (148, 151), `leader_group_primary_key` (151), all blanked (rev. 4) |
    | ends with `_id`, `_ids`, `uuid` or `identifier`, or is `id` | the profile ANT IDs `*_ant_id` (4, 5, 6), `device_id` (148), `leader_activity_id` (151), and the kept list below |
    | profile type `ant_channel_id` | `sensor` (319, 323) |
-   | (rev. 10) contains `diver_name` | `diver_name` (366) |
+   | (rev. 11) ends with `name` | `diver_name` (366), `opponent_name` (18), and the names in the kept list below |
+
+   (rev. 11) **Names.** A name field is blanked when it can name a person other than the sharer (UP-9, names of other people); it is kept when it names a thing the user or the device chose (UP-9, "user-chosen names (sport profiles, devices)") or is a code. The rule line deliberately catches every `*name` field, so a new person-name field (a future `buddy_name`) fails `TestStripTable` until someone decides it, and each decision is one entry in one of the two tables. The `name` fields of `user_profile` (3) and `segment_leaderboard_entry` (149) are outside the walk (item 5).
 
    Every identifier-like field must be in exactly one of two tables in `strip_table.go`: the blank table (item 4) or `keptIdentifiers` (message, field, reason). Both directions are checked: an identifier-like field in neither table (or in both) fails, and an entry of either table that is not identifier-like, or not in the profile, fails. So every rule line is needed by some entry, and removing one fails the test. A profile upgrade that adds an identifier therefore fails until someone decides it. `keptIdentifiers` for the pinned profile, exactly:
 
@@ -109,9 +112,18 @@ Options checked against `muktihari/fit` v0.28.4:
    | `hsa_event` (315) | `event_id` (0) | an event code |
    | `exd_data_field_configuration` (201), `exd_data_concept_configuration` (202) | `field_id` (2) | a data screen field |
    | `device_aux_battery_info` (375) | `battery_identifier` (3) | which battery of the device |
-   | (rev. 10) `tsb_sonar_message_event` (364) | `sonar_packet_id` (0) | the sonar packet's kind, an enum code (its value `xx_ant_id` names a packet kind, not an ID) |
+   | (rev. 11) `bike_profile` (6) | `name` (0) | user-chosen name of a thing |
+   | (rev. 11) `sport` (12), `session` (18) | `name` (3), `sport_profile_name` (110) | as above |
+   | (rev. 11) `dive_settings` (258) | `name` (0) | as above |
+   | (rev. 11) `hr_zone` (8), `power_zone` (9), `speed_zone` (53), `cadence_zone` (131) | `name` (2, 2, 1, 1) | as above |
+   | (rev. 11) `workout` (26), `workout_step` (27), `exercise_title` (264) | `wkt_name` (8), `wkt_step_name` (0), `wkt_step_name` (2) | as above |
+   | (rev. 11) `course` (31), `course_point` (32) | `name` (5, 6) | as above |
+   | (rev. 11) `segment_id` (148), `segment_lap` (142) | `name` (0, 29) | a segment's name (a place) |
+   | (rev. 11) `file_id` (0), `device_info` (23), `connectivity` (127) | `product_name` (8), `product_name` (27), `name` (3) | a device's name or model |
+   | (rev. 11) `field_description` (206) | `field_name` (3) | developer data, kept by UP-9 |
+   | (rev. 11) `workout_step` (27), `exercise_title` (264) | `exercise_name` (11, 1) | an exercise code (`uint16`), not text |
 
-   That is 18 fields in 15 messages. `TestStripTable` compares `keptIdentifiers` with it exactly.
+   That is 38 fields in 29 messages. `TestStripTable` compares `keptIdentifiers` with it exactly.
 
    **OQ-52 (decided by the user, 16 Oct 2026: blank).** Rev. 3 kept three account keys here as "pending": `segment_id.user_profile_primary_key`, `segment_file.user_profile_primary_key` and `segment_file.leader_group_primary_key`. They identify a person's or a group's account on the segment service. Rev. 4 moves them to item 4's table, and they are no longer in this list.
 
@@ -148,8 +160,9 @@ Options checked against `muktihari/fit` v0.28.4:
    | 29 | saved location or waypoint; not in the public FIT profile, so our own named constant `mesgNumLocation` | (3) |
    | 149 | `segment_leaderboard_entry` | (4) |
    | 80, 81 | (rev. 3) `ant_rx`, `ant_tx` (`mesgnum.AntRx`, `mesgnum.AntTx`): raw ANT radio payloads, which include the sensors' channel IDs and device numbers in bytes no field table can reach | (1) |
+   | 364 | (rev. 11, the user, 2 Jan 2027) `tsb_sonar_message_event` (`mesgnum.TsbSonarMessageEvent`), a dive buoy's sonar events. Its fields 1 to 20 are not in the published profile, and its packet kinds (`xx_ant_id`, tank-pod and navigation relays, heart rate) show they can carry another diver's ANT ID, position, heading and heart rate | (5) |
 
-   Their definition messages stay: they carry no data. The parser reads none of the five (`listener.go` switches on `file_id`, `record`, `lap`, `session`, `event`, `field_description`, `sport`, `activity` only), so removing them changes no report and no golden. The rewrite does not compensate a removed message's `timestamp` for later compressed-timestamp records; if that would change the workout, step 1.5 catches it (item 8).
+   Their definition messages stay: they carry no data. The parser reads none of the six (`listener.go` switches on `file_id`, `record`, `lap`, `session`, `event`, `field_description`, `sport`, `activity` only), so removing them changes no report and no golden. The rewrite does not compensate a removed message's `timestamp` for later compressed-timestamp records; if that would change the workout, step 1.5 catches it (item 8).
 6. **Rewriting the sequence frame:**
    - **Complete** sequence: the header keeps its size, protocol and profile version. The data size becomes the new length of the records. A 14-byte header gets a freshly computed header CRC. The file CRC is computed over header and records and written little-endian, using the library's `kit/hash/crc16` (`Sum16()`; its `Sum` is big-endian). An upload whose CRC was wrong or missing is therefore stored repaired. (rev. 5) **The first `records` records are written**, as for a truncated sequence. The framing may read past the header's data size, up to the end of the upload, because the decoder's last record may cross it (item 2). If one of those records cannot be framed, the upload fails closed. Then the framing must end where the decoder's loop ended, else it fails closed (item 8). Let E be the end of the last written record. (a) The last record starts before the header's data end. (b) E reaches that end, or the record at E runs past the end of the upload (the decoder stopped at the end of the bytes and the walk counted the sequence complete with its CRC missing, F-08 R-b). The data size written is the length of the records written. A header data size that ended inside a record is therefore repaired like a wrong CRC (OQ-48), and the stored sequence holds exactly the records the parser read (item 6a). Every byte of the upload's records is unchanged; only the frame and the items 4 and 5 changes differ. (rev. 8) A complete sequence with `records` = 0 is never written. Its closed form would have data size 0, which FIT reads as "unclosed", so the reparse would see a truncated sequence. It is refused before the strip (item 8a, U1).
    - **Truncated** sequence: (rev. 4) **the first `records` records are written, and nothing after them**: not the record the decoder rejected or could not finish, and no byte after it (item 6a). If the framing cannot read one of those first `records` records, the walk and the rewriter disagree, and the upload fails closed (item 8). `records` = 0 writes the header alone. The sequence is written in the **unclosed form** of F-08 R-c (data size 0, header CRC 0, no file CRC), so the reparse sees it as truncated again, with the same `DataEnd` and the same UP-3 notice.
