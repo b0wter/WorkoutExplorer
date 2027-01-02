@@ -159,6 +159,7 @@ type file struct {
 	sportHints  bool                       // a sport message at each session's start, lap.sport from the containing session (F-08 v1.1)
 	fileSerial  uint32                     // file_id.serial_number, 0 = none (F-09 identifying-data.fit)
 	devName     string                     // developer field name, "" = "corpus_dev_field"
+	opponent    string                     // session.opponent_name, "" = none (F-09 identifying-data.fit)
 	preamble    []proto.Message            // messages between the head and the first timed message (F-09 identifying-data.fit; F-43 device_info)
 	device      *fileDevice                // file_id manufacturer, product and product name; nil = development, 1, "corpusgen" (F-43)
 	trigger     map[int]typedef.LapTrigger // lap_trigger by lap start offset; absent = not written (F-46)
@@ -1225,6 +1226,9 @@ func sessionMesg(f file, sp span) proto.Message {
 		SetTotalElapsedTime(uint32(st.elapsed * 1000)).
 		SetTotalTimerTime(uint32(st.timer * 1000)).
 		SetTotalCalories(uint16(st.timer / 60 * 10))
+	if f.opponent != "" {
+		m.SetOpponentName(f.opponent)
+	}
 	if st.hasDist {
 		m.SetTotalDistance(uint32(math.Round(st.dist * 100)))
 	}

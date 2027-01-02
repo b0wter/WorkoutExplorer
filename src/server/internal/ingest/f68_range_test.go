@@ -77,3 +77,23 @@ func TestStrydSourceLocked(t *testing.T) {
 		t.Errorf("the source did not recover: %v %v", w, ok)
 	}
 }
+
+// TestStrydRedescribedType: a pair described again with another base type is
+// read with the latest description (QA-DEP-r1-3, XS-4).
+func TestStrydRedescribedType(t *testing.T) {
+	s := new(strydReader)
+	rec := func(v proto.Value) *proto.Message {
+		return &proto.Message{Num: typedef.MesgNumRecord, DeveloperFields: []proto.DeveloperField{{Num: 0, DeveloperDataIndex: 0, Value: v}}}
+	}
+	for _, c := range []struct {
+		typ basetype.BaseType
+		v   proto.Value
+		w   float64
+	}{{basetype.Uint16, proto.Uint16(200), 200}, {basetype.Uint8, proto.Uint8(210), 210}} {
+		d := desc(0, 0, c.typ, "Power", "Watts", nil)
+		s.description(mesgdef.NewFieldDescription(&d))
+		if w, ok := s.power(rec(c.v)); !ok || w != c.w {
+			t.Errorf("%v: power %v %v, want %v", c.typ, w, ok, c.w)
+		}
+	}
+}

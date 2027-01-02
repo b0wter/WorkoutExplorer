@@ -344,7 +344,7 @@ func TestUploadIdentifyingData(t *testing.T) {
 		}
 	}
 	// The log carries counts only.
-	if !strings.Contains(a.logs.String(), `"blanked_fields":19`) || !strings.Contains(a.logs.String(), `"removed_messages":5`) {
+	if !strings.Contains(a.logs.String(), `"blanked_fields":20`) || !strings.Contains(a.logs.String(), `"removed_messages":6`) {
 		t.Errorf("log lacks the strip counts: %s", a.logs.String())
 	}
 }

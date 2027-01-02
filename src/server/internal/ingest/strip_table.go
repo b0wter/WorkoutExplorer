@@ -17,9 +17,10 @@ const mesgNumLocation = 29
 
 // blankTable lists, per global message number, the fields that are
 // overwritten with their base type's invalid value (ADR-023 item 4): serial
-// numbers, ANT+ device numbers and ANT IDs. ANT transmission types are
+// numbers, ANT+ device numbers, ANT IDs and names of other people. ANT transmission types are
 // deliberately absent (OQ-46).
 var blankTable = map[uint16][]uint8{
+	uint16(mesgnum.Session):      {fieldnum.SessionOpponentName}, // another person's name (ADR-023 rev. 11)
 	uint16(mesgnum.FileId):       {fieldnum.FileIdSerialNumber},
 	uint16(mesgnum.DeviceInfo):   {fieldnum.DeviceInfoSerialNumber, fieldnum.DeviceInfoAntDeviceNumber},
 	uint16(mesgnum.TrainingFile): {fieldnum.TrainingFileSerialNumber},
@@ -82,24 +83,27 @@ func readType(mesg uint16, field, declared uint8) basetype.BaseType {
 
 // removeTable lists the global message numbers whose data messages are
 // removed whole (ADR-023 item 5): user_profile, saved locations, ant_rx,
-// ant_tx and segment_leaderboard_entry. Their definition messages stay.
+// ant_tx, segment_leaderboard_entry and dive buoy sonar events, whose
+// unpublished fields can carry another diver's data (ADR-023 rev. 11).
+// Their definition messages stay.
 var removeTable = map[uint16]bool{
 	uint16(mesgnum.UserProfile):             true,
 	mesgNumLocation:                         true,
 	uint16(mesgnum.AntRx):                   true,
 	uint16(mesgnum.AntTx):                   true,
 	uint16(mesgnum.SegmentLeaderboardEntry): true,
+	uint16(mesgnum.TsbSonarMessageEvent):    true,
 }
 
 // keptIdentifier records an identifier-like field that is deliberately not
-// blanked (ADR-023 rev. 4 item 4a). It is read only by TestStripTable.
+// blanked (ADR-023 item 4a). It is read only by TestStripTable.
 type keptIdentifier struct {
 	mesg   uint16
 	field  uint8
 	reason string
 }
 
-// keptIdentifiers is exactly ADR-023 rev. 4 item 4a's table.
+// keptIdentifiers is exactly ADR-023 rev. 11 item 4a's table.
 var keptIdentifiers = []keptIdentifier{
 	{uint16(mesgnum.BikeProfile), fieldnum.BikeProfileId, "the bike profile's slot number on the device"},
 	{uint16(mesgnum.DiveAlarm), fieldnum.DiveAlarmId, "the alarm's number"},
@@ -118,5 +122,25 @@ var keptIdentifiers = []keptIdentifier{
 	{uint16(mesgnum.ExdDataFieldConfiguration), fieldnum.ExdDataFieldConfigurationFieldId, "a data screen field"},
 	{uint16(mesgnum.ExdDataConceptConfiguration), fieldnum.ExdDataConceptConfigurationFieldId, "a data screen field"},
 	{uint16(mesgnum.DeviceAuxBatteryInfo), fieldnum.DeviceAuxBatteryInfoBatteryIdentifier, "which battery of the device"},
-	{uint16(mesgnum.TsbSonarMessageEvent), fieldnum.TsbSonarMessageEventSonarPacketId, "the sonar packet's kind (an enum code)"},
+	{uint16(mesgnum.BikeProfile), fieldnum.BikeProfileName, "user-chosen name of a thing"},
+	{uint16(mesgnum.Sport), fieldnum.SportName, "user-chosen name of a thing"},
+	{uint16(mesgnum.Session), fieldnum.SessionSportProfileName, "user-chosen name of a thing"},
+	{uint16(mesgnum.DiveSettings), fieldnum.DiveSettingsName, "user-chosen name of a thing"},
+	{uint16(mesgnum.HrZone), fieldnum.HrZoneName, "user-chosen name of a thing"},
+	{uint16(mesgnum.PowerZone), fieldnum.PowerZoneName, "user-chosen name of a thing"},
+	{uint16(mesgnum.SpeedZone), fieldnum.SpeedZoneName, "user-chosen name of a thing"},
+	{uint16(mesgnum.CadenceZone), fieldnum.CadenceZoneName, "user-chosen name of a thing"},
+	{uint16(mesgnum.Workout), fieldnum.WorkoutWktName, "user-chosen name of a thing"},
+	{uint16(mesgnum.WorkoutStep), fieldnum.WorkoutStepWktStepName, "user-chosen name of a thing"},
+	{uint16(mesgnum.ExerciseTitle), fieldnum.ExerciseTitleWktStepName, "user-chosen name of a thing"},
+	{uint16(mesgnum.Course), fieldnum.CourseName, "user-chosen name of a thing"},
+	{uint16(mesgnum.CoursePoint), fieldnum.CoursePointName, "user-chosen name of a thing"},
+	{uint16(mesgnum.SegmentId), fieldnum.SegmentIdName, "a segment's name (a place)"},
+	{uint16(mesgnum.SegmentLap), fieldnum.SegmentLapName, "a segment's name (a place)"},
+	{uint16(mesgnum.FileId), fieldnum.FileIdProductName, "a device's name or model"},
+	{uint16(mesgnum.DeviceInfo), fieldnum.DeviceInfoProductName, "a device's name or model"},
+	{uint16(mesgnum.Connectivity), fieldnum.ConnectivityName, "a device's name or model"},
+	{uint16(mesgnum.FieldDescription), fieldnum.FieldDescriptionFieldName, "developer data, kept by UP-9"},
+	{uint16(mesgnum.WorkoutStep), fieldnum.WorkoutStepExerciseName, "an exercise code, not text"},
+	{uint16(mesgnum.ExerciseTitle), fieldnum.ExerciseTitleExerciseName, "an exercise code, not text"},
 }

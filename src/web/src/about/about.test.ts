@@ -69,7 +69,8 @@ describe('About page', () => {
       'The user profile (name, gender, age, height, weight, heart-rate settings)',
       'Saved locations',
       "Segment leaderboard entries, the segment leaders' activity IDs and segment account keys",
-      'Raw ANT radio messages',
+      'Raw ANT radio messages and dive buoy sonar messages',
+      "Names of other people (other divers in a dive buoy's list, opponents)",
       'gets a preview image that shows the route on an OpenFreeMap map', // F-36 MC-10, SH-12
       'This server never contacts OpenFreeMap.',
       'trimmed start and end, the max heart rate and threshold power for the zones if the holder of the edit link enters them', // F-47, F-49

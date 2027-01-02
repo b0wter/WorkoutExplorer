@@ -125,7 +125,7 @@ func (r framedRecord) install(defs *[16]*stripDef) {
 // readDefinition parses the definition message at b[0] (record header
 // included) and returns it with its length. Audit D1-D7 and V1,
 // decoder.go:536-609 (fit v0.28.8). The reserved byte (D1) is not read. A field of size 0
-// adds no bytes (D6, 576-579). The base type is not checked (D5): a definition
+// adds no bytes (D6, 574-577). The base type is not checked (D5): a definition
 // with an invalid one is an uncounted record, never framed past `records`.
 func readDefinition(b []byte) (*stripDef, int, bool) {
 	if len(b) < 6 {
