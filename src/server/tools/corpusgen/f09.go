@@ -71,6 +71,10 @@ func identifyingData() file {
 		// fit v0.28.8 profile: a dive buoy's diver entry (ADR-023 rev. 10).
 		mesgdef.NewTsbDiverConfig(nil).SetAntId(2_882_400_012).SetDiverName([]string{"Marker Diver"}).
 			SetT1OwnerAntId(2_882_400_013).SetLocationEnabled(typedef.BoolTrue).ToMesg(nil),
+		// ADR-023 rev. 11: a dive buoy's sonar event; field 1 is not in the published profile.
+		{Num: typedef.MesgNumTsbSonarMessageEvent, Fields: []proto.Field{
+			rawField(1, basetype.String, proto.String("MkrSonar")),
+		}},
 		mesgdef.NewSport(nil).SetSport(typedef.SportCycling).SetSubSport(typedef.SubSportRoad).SetName("Marker Sport Name").ToMesg(nil),
 		// Zone messages stay as uploaded (OQ-50).
 		mesgdef.NewZonesTarget(nil).SetMaxHeartRate(187).SetThresholdHeartRate(168).SetFunctionalThresholdPower(251).
@@ -86,7 +90,7 @@ func identifyingData() file {
 
 	f := file{name: "identifying-data.fit", start: start, localOffset: intp(7200), enhanced: true, developer: true,
 		device:     &fileDevice{typedef.ManufacturerDevelopment, 1, ""},
-		fileSerial: 3_735_928_559, devName: "marker_dev_field", preamble: pre,
+		fileSerial: 3_735_928_559, opponent: "Marker Opponent", devName: "marker_dev_field", preamble: pre,
 		sessions: []span{{typedef.SportCycling, typedef.SubSportRoad, 0, end}},
 		laps:     []span{{from: 0, to: end}},
 		timer:    []timerEvent{{0, true}, {end, false}}}

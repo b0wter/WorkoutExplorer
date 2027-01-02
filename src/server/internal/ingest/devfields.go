@@ -114,9 +114,9 @@ func qualifies(f *mesgdef.FieldDescription) (proto.Type, bool) {
 // power returns the Stryd power of one record message and whether it has a
 // valid one. The source is the first qualifying pair in file order that has
 // not written a value of another shape (XS-4), also while it has no value yet.
-// Array and string are known only from a value, and the decoder reads a value
-// with the first description of a pair, so a value of another type than the
-// current description promises marks its pair as not usable.
+// Array and string are known only from a value. The decoder reads a value with
+// the latest description of a pair (fit v0.28.8), and a value of another type
+// than the current description promises marks its pair as not usable.
 func (s *strydReader) power(m *proto.Message) (float64, bool) {
 	for _, k := range s.cands {
 		if s.src != nil && k != *s.src {

@@ -185,7 +185,9 @@ func markers() [][]byte {
 	for _, s := range []string{
 		"Marker Person", "Marker Home Place", "Marker Rival Person", "MkrGid",
 		"MkrAntRx", "MkrAntTx", "MarkerLeaderOne", "MarkerLeaderTwo", // v1.4
-		"Marker Diver", // fit v0.28.8: tsb_diver_config.diver_name
+		"Marker Diver",    // fit v0.28.8: tsb_diver_config.diver_name
+		"Marker Opponent", // ADR-023 rev. 11: session.opponent_name
+		"MkrSonar",        // ADR-023 rev. 11: tsb_sonar_message_event
 	} {
 		out = append(out, []byte(s))
 	}
@@ -223,7 +225,7 @@ func markerFields() map[string]int {
 		le16(12_345): 1, le16(23_456): 1,
 		"Marker Person": 1, "Marker Home Place": 1, "Marker Rival Person": 1, "MkrGid": 1,
 		"MkrAntRx": 1, "MkrAntTx": 1, "MarkerLeaderOne": 1, "MarkerLeaderTwo": 1,
-		"Marker Diver": 1,
+		"Marker Diver": 1, "Marker Opponent": 1, "MkrSonar": 1,
 	}
 }
 
@@ -254,8 +256,9 @@ func TestStripIdentifyingData(t *testing.T) {
 	stored := acc.Original
 	// 13 = 7 (serial numbers, ANT device numbers, hrm_ant_id) + device_number, device_id,
 	// the two leader fields and the two sensor fields; +3 account keys (OQ-52: blank) = 16;
-	// +3 tsb_diver_config fields (fit v0.28.8) = 19.
-	if want := (StripCounts{BlankedFields: 19, RemovedMessages: 5}); acc.Stripped != want {
+	// +3 tsb_diver_config fields (fit v0.28.8) = 19;
+	// +1 session.opponent_name = 20. The 6th removed message is the sonar event.
+	if want := (StripCounts{BlankedFields: 20, RemovedMessages: 6}); acc.Stripped != want {
 		t.Errorf("counts = %+v, want %+v", acc.Stripped, want)
 	}
 	for _, m := range markers() {
@@ -283,7 +286,7 @@ func TestStripIdentifyingData(t *testing.T) {
 			}
 		}
 		switch m.Num {
-		case mesgnum.UserProfile, mesgNumLocation, mesgnum.SegmentLeaderboardEntry, mesgnum.AntRx, mesgnum.AntTx:
+		case mesgnum.UserProfile, mesgNumLocation, mesgnum.SegmentLeaderboardEntry, mesgnum.AntRx, mesgnum.AntTx, mesgnum.TsbSonarMessageEvent:
 			t.Errorf("data message %d is still in the stored file", m.Num)
 		case mesgnum.AntChannelId:
 			// Transmission type, device type and device index stay (OQ-46).
@@ -391,8 +394,8 @@ func TestStripIdentifyingData(t *testing.T) {
 			storedDefs++
 		}
 	}
-	if removedDefs != 5 || storedDefs != 5 {
-		t.Errorf("definitions of the removed messages: upload %d, stored %d, want 5 and 5", removedDefs, storedDefs)
+	if removedDefs != 6 || storedDefs != 6 {
+		t.Errorf("definitions of the removed messages: upload %d, stored %d, want 6 and 6", removedDefs, storedDefs)
 	}
 	if len(kept) != len(st.records) {
 		t.Fatalf("stored has %d records, want %d", len(st.records), len(kept))
@@ -811,7 +814,7 @@ func TestStripHandBuilt(t *testing.T) {
 			t.Errorf("truncated: got % x", got)
 		}
 	})
-	// D-20, ADR-023 rev. 4 item 8: the framing and the walk's count must agree.
+	// D-20, ADR-023 rev. 11 item 8: the framing and the walk's count must agree.
 	t.Run("count disagreement fails closed", func(t *testing.T) {
 		def := rawDef(0, false, uint16(mesgnum.FileId), [3]byte{3, 4, u32z})
 		msg := []byte{0, 1, 2, 3, 4}
@@ -990,8 +993,8 @@ func TestBlankFill(t *testing.T) {
 			t.Errorf("message %d field %d size %d arch=%#x: %d different fills across the declared types", k.mesg, k.field, k.size, k.arch, len(outs))
 		}
 	}
-	if cases != 23*17*13*4 { // 23 blank-table fields
-		t.Errorf("%d cases, want %d", cases, 23*17*13*4)
+	if cases != 24*17*13*4 { // 24 blank-table fields
+		t.Errorf("%d cases, want %d", cases, 24*17*13*4)
 	}
 	t.Logf("%d cases", cases)
 
@@ -1011,6 +1014,9 @@ func TestBlankFill(t *testing.T) {
 		{"segment_file.leader_activity_id, size 10", blankFillCase{uint16(mesgnum.SegmentFile), fieldnum.SegmentFileLeaderActivityId, basetype.Uint32, 10, 0}, append(ff(8), 0, 0)},
 		{"segment_file.leader_activity_id_string uint8, size 5", blankFillCase{uint16(mesgnum.SegmentFile), fieldnum.SegmentFileLeaderActivityIdString, basetype.Uint8, 5, 0}, make([]byte, 5)},
 		{"device_info.serial_number uint32z, size 4, architecture 0x30 (round-6 fuzz input)", blankFillCase{uint16(mesgnum.DeviceInfo), fieldnum.DeviceInfoSerialNumber, basetype.Uint32z, 4, 0x30}, make([]byte, 4)},
+		// QA-DEP-r1-1: declared base type bytes valid only after fit v0.28.8 masks them.
+		{"device_info.serial_number declared 0x30, size 8", blankFillCase{uint16(mesgnum.DeviceInfo), fieldnum.DeviceInfoSerialNumber, basetype.BaseType(0x30), 8, 0}, make([]byte, 8)},
+		{"device_info.serial_number declared 0x0C, size 4", blankFillCase{uint16(mesgnum.DeviceInfo), fieldnum.DeviceInfoSerialNumber, basetype.BaseType(0x0C), 4, 0}, make([]byte, 4)},
 		{"tank_update.sensor sint32, size 4", blankFillCase{uint16(mesgnum.TankUpdate), fieldnum.TankUpdateSensor, basetype.Sint32, 4, 0}, make([]byte, 4)},
 	}
 	for _, p := range pinned {
@@ -1131,7 +1137,7 @@ func TestStripCorpus(t *testing.T) {
 				sameRecords(t, upload, got)
 			case name == "ride-30min-bad-basetype.fit":
 				// The upload's bytes up to the inserted definition, exclusive, in
-				// the unclosed form (D-20; ADR-023 rev. 4 item 6a).
+				// the unclosed form (D-20; ADR-023 rev. 11 item 6a).
 				ins := 14
 				for base[ins] == upload[ins] {
 					ins++
@@ -1199,7 +1205,7 @@ func sumLen(rs []stRecord) int {
 
 // ---- TestStripTable ---------------------------------------------------------
 
-// idRule is one line of ADR-023 rev. 4 item 4a's identifier rule.
+// idRule is one line of ADR-023 rev. 11 item 4a's identifier rule.
 type idRule struct {
 	name  string
 	match func(name string, typ profile.ProfileType) bool
@@ -1215,7 +1221,7 @@ var idRules = []idRule{
 			strings.HasSuffix(n, "uuid") || strings.HasSuffix(n, "identifier")
 	}},
 	{"profile type ant_channel_id", func(_ string, t profile.ProfileType) bool { return t == profile.AntChannelId }},
-	{"contains diver_name", func(n string, _ profile.ProfileType) bool { return strings.Contains(n, "diver_name") }},
+	{"ends with name", func(n string, _ profile.ProfileType) bool { return strings.HasSuffix(n, "name") }},
 }
 
 // identifierLike applies the rules to the field's name, to each of its
@@ -1239,7 +1245,7 @@ type msgField struct {
 	field uint8
 }
 
-// wantBlank is ADR-023 rev. 4 item 4's table with the profile's field names.
+// wantBlank is ADR-023 rev. 11 item 4's table with the profile's field names.
 var wantBlank = map[msgField]string{
 	{0, 3}:    "serial_number",
 	{23, 3}:   "serial_number",
@@ -1264,9 +1270,10 @@ var wantBlank = map[msgField]string{
 	{366, 0}:  "ant_id",
 	{366, 1}:  "diver_name",
 	{366, 5}:  "t1_owner_ant_id",
+	{18, 84}:  "opponent_name",
 }
 
-// wantKept is ADR-023 rev. 4 item 4a's keptIdentifiers table, exactly.
+// wantKept is ADR-023 rev. 11 item 4a's keptIdentifiers table, exactly.
 var wantKept = map[msgField]string{
 	{6, 14}:   "id",
 	{262, 6}:  "id",
@@ -1285,7 +1292,27 @@ var wantKept = map[msgField]string{
 	{201, 2}:  "field_id",
 	{202, 2}:  "field_id",
 	{375, 3}:  "battery_identifier",
-	{364, 0}:  "sonar_packet_id",
+	{6, 0}:    "name",
+	{12, 3}:   "name",
+	{18, 110}: "sport_profile_name",
+	{258, 0}:  "name",
+	{8, 2}:    "name",
+	{9, 2}:    "name",
+	{53, 1}:   "name",
+	{131, 1}:  "name",
+	{26, 8}:   "wkt_name",
+	{27, 0}:   "wkt_step_name",
+	{264, 2}:  "wkt_step_name",
+	{31, 5}:   "name",
+	{32, 6}:   "name",
+	{148, 0}:  "name",
+	{142, 29}: "name",
+	{0, 8}:    "product_name",
+	{23, 27}:  "product_name",
+	{127, 3}:  "name",
+	{206, 3}:  "field_name",
+	{27, 11}:  "exercise_name",
+	{264, 1}:  "exercise_name",
 }
 
 // tableProblems applies the identifier rule to the whole pinned profile and
@@ -1370,12 +1397,12 @@ func readTypeProblems(rt map[blankKey]basetype.BaseType) []string {
 }
 
 func TestStripTable(t *testing.T) {
-	// The remove list is exactly {3, 29, 80, 81, 149}, and the numbers match the library.
-	if len(removeTable) != 5 || !removeTable[3] || !removeTable[29] || !removeTable[80] || !removeTable[81] || !removeTable[149] {
-		t.Errorf("remove list = %v, want {3, 29, 80, 81, 149}", removeTable)
+	// The remove list is exactly {3, 29, 80, 81, 149, 364}, and the numbers match the library.
+	if len(removeTable) != 6 || !removeTable[364] || !removeTable[3] || !removeTable[29] || !removeTable[80] || !removeTable[81] || !removeTable[149] {
+		t.Errorf("remove list = %v, want {3, 29, 80, 81, 149, 364}", removeTable)
 	}
 	if uint16(mesgnum.UserProfile) != 3 || uint16(mesgnum.AntRx) != 80 || uint16(mesgnum.AntTx) != 81 ||
-		uint16(mesgnum.SegmentLeaderboardEntry) != 149 || mesgNumLocation != 29 {
+		uint16(mesgnum.SegmentLeaderboardEntry) != 149 || uint16(mesgnum.TsbSonarMessageEvent) != 364 || mesgNumLocation != 29 {
 		t.Errorf("remove list numbers do not match the library")
 	}
 
@@ -1390,7 +1417,7 @@ func TestStripTable(t *testing.T) {
 			got[mf] = true
 			name, ok := wantBlank[mf]
 			if !ok {
-				t.Errorf("blank table entry %v is not in ADR-023 rev. 4 item 4", mf)
+				t.Errorf("blank table entry %v is not in ADR-023 rev. 11 item 4", mf)
 				continue
 			}
 			if f := factory.CreateField(typedef.MesgNum(m), n); f.Name != name {
@@ -1400,7 +1427,7 @@ func TestStripTable(t *testing.T) {
 	}
 	for mf := range wantBlank {
 		if !got[mf] {
-			t.Errorf("ADR-023 rev. 4 item 4 entry %v is missing from the blank table", mf)
+			t.Errorf("ADR-023 rev. 11 item 4 entry %v is missing from the blank table", mf)
 		}
 	}
 
@@ -1411,7 +1438,7 @@ func TestStripTable(t *testing.T) {
 		gotKept[mf] = true
 		name, ok := wantKept[mf]
 		if !ok {
-			t.Errorf("keptIdentifiers entry %v is not in ADR-023 rev. 4 item 4a", mf)
+			t.Errorf("keptIdentifiers entry %v is not in ADR-023 rev. 11 item 4a", mf)
 			continue
 		}
 		if f := factory.CreateField(typedef.MesgNum(k.mesg), k.field); f.Name != name {
@@ -1423,7 +1450,7 @@ func TestStripTable(t *testing.T) {
 	}
 	for mf := range wantKept {
 		if !gotKept[mf] {
-			t.Errorf("ADR-023 rev. 4 item 4a entry %v is missing from keptIdentifiers", mf)
+			t.Errorf("ADR-023 rev. 11 item 4a entry %v is missing from keptIdentifiers", mf)
 		}
 	}
 
