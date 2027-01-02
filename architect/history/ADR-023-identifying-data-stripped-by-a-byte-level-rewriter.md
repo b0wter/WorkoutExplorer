@@ -12,6 +12,20 @@ History of [architect/ADR-023-identifying-data-stripped-by-a-byte-level-rewriter
 
 **Item 3a, third bullet (rev. 7-9 wording):** One rule is the same only through an identity: the file CRC of a 14-byte header. The decoder starts it after the header, and the strip computes it over the header and its correct CRC, which leaves the CRC state at 0.
 
+## Revision 11 (2 Jan 2027)
+
+The user's decisions on the questions of `qa/dep-upgrade-fit-0.28.8-r1.md`: Q1, `diver_name` stays blanked; Q2, `session.opponent_name` blanked too (names of other people); Q3, message 364 removed. The rule line `contains diver_name` is replaced by `ends with name`, and the user-chosen names it catches go into `keptIdentifiers`.
+
+**Item 4, `tsb_diver_config` row, UP-9 column (rev. 10 wording):** (1); `diver_name`: identifies a person, not needed to show the workout (UP-9 lead sentence; not in UP-9's numbered list, to be confirmed by the user)
+
+**Item 4, count (rev. 10):** The table has 23 fields in 13 messages.
+
+**Item 4, kept names (rev. 10 wording):** user-chosen names (`sport.name`, `bike_profile.name`, `device_info.product_name`, `segment_id.name`, …)
+
+**Item 4a, rule line (rev. 10):** (rev. 10) contains `diver_name` | `diver_name` (366)
+
+**Item 4a, `keptIdentifiers` row (rev. 10), now removed whole by item 5:** `tsb_sonar_message_event` (364) | `sonar_packet_id` (0) | the sonar packet's kind, an enum code (its value `xx_ant_id` names a packet kind, not an ID). Count then: 18 fields in 15 messages.
+
 ## Struck-through and replaced passages
 
 Each item is the original text; the live document states the current form.

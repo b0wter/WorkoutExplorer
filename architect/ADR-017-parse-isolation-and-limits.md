@@ -18,7 +18,7 @@ What a hostile file can do, checked in the v0.28.4 source and again in v0.28.8 (
 | Main loop | Yes. Every message reads at least one byte; the loop ends at `DataSize` or EOF. It cannot loop forever | Linear in bytes |
 | Reads | Yes. At most 765 bytes per read, fixed buffer | — |
 | Retained messages | None with `WithBroadcastOnly` | — |
-| (rev. 5) Definition copies for the definition listener (our record counter, ADR-003 rev. 5; `decoder.go:613-621`, `sliceutil.Clone`) | Yes. One copy per definition, at most 765 bytes, nothing retained: the counter keeps only an int | Allocation linear in bytes (a definition is at least 6 bytes); CPU linear |
+| (rev. 5) Definition copies for the definition listener (our record counter, ADR-003 rev. 5; `decoder.go:611-619`, `sliceutil.Clone`) | Yes. One copy per definition, at most 765 bytes, nothing retained: the counter keeps only an int | Allocation linear in bytes (a definition is at least 6 bytes); CPU linear |
 | Component expansion (recursive) | Off (ADR-003 rev. 1) | — |
 | `fieldDescriptions` | **No.** One retained object per `field_description` message, cleared per sequence (v0.28.8: a description with an already known data index and field number replaces the old one, and each description scans the list first) | Memory linear in those messages; CPU descriptions² (at most 256², `MaxFieldDescriptions`) |
 | Developer-field lookup | **No.** Each developer field scans every field description | CPU: dev fields × field descriptions (super-linear) |
